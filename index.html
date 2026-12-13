@@ -97,10 +97,6 @@ section.view.on{display:block}
 </div></nav>
 
 <style>
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-.chips button{background:#fff;color:var(--ink);padding:6px 14px;font-weight:700;border:3px solid var(--sand2);display:flex;align-items:center}
-.chips button .ico{font-size:28px}
-.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px}
 .card{background:var(--card);border-radius:24px;padding:0;text-align:left;overflow:hidden;box-shadow:0 6px 0 #e3cf93;display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-4px) rotate(-.5deg)}
@@ -114,9 +110,8 @@ section.view.on{display:block}
 </style>
 <main class="wrap">
 <section class="view on" id="v-lex">
-  <div class="withsp"><span data-spk="Dino-Lexikon. Tippe auf einen Dino, dann erzähle ich dir etwas über ihn. Mit den Knöpfen oben kannst du aussuchen, welche Dinos du sehen willst."></span><div><h2>Dino-Lexikon</h2>
+  <div class="withsp"><span data-spk="Dino-Lexikon. Tippe auf einen Dino, dann erzähle ich dir etwas über ihn."></span><div><h2>Dino-Lexikon</h2>
   <p class="lead">Tippe auf einen Dino, um seinen Steckbrief zu sehen.</p></div></div>
-  <div class="chips" id="filters"></div>
   <div class="grid" id="lexGrid"></div>
 </section>
 
@@ -429,16 +424,12 @@ function show(v,say){
 document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v,true)));
 
 /* ---------- Lexikon ---------- */
-const FILTERS=[['alle','Alle','🦕','Alle Tiere'],['Pflanzen','Pflanzenfresser','🌿','Pflanzenfresser'],['Fleisch','Fleischfresser','🍖','Fleischfresser und Fischfresser'],['Trias','Trias','🌵','Trias. Die Zeit der ersten Dinosaurier'],['Jura','Jura','🌲','Jura. Die Zeit der Riesen mit langem Hals'],['Kreide','Kreide','🌸','Kreide. Die Zeit vom Tyrannosaurus rex'],['keinDino','Kein Dino?','🤔','Diese Tiere waren gar keine Dinosaurier']];
-let filt='alle';
 function renderLex(){
-  $('#filters').innerHTML=FILTERS.map(([k,l,i,t])=>`<button data-f="${k}" data-say="${esc(t)}" class="${k===filt?'on':''}"><span class="ico">${i}</span>${l}</button>`).join('');
-  const list=DINOS.filter(d=>filt==='alle'||(filt==='Pflanzen'&&d.food==='Pflanzen')||(filt==='Fleisch'&&d.food!=='Pflanzen')||d.era===filt||(filt==='keinDino'&&!d.dino));
+  const list=DINOS; // immer alle Dinos
   $('#lexGrid').innerHTML=list.map(d=>`<button class="card" data-d="${d.id}">${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
     <span class="tag ${d.food}">${FOODICO[d.food]} ${FOODTXT[d.food]}</span><span class="tag era">${ERAICO[d.era]} ${d.era}</span>${d.dino?'':'<span class="tag no">🤔 kein Dino</span>'}</div></button>`).join('');
   hydrate($('#lexGrid'));
 }
-$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderLex()}});
 document.addEventListener('click',e=>{
   const z=e.target.closest('[data-pz]');if(z){closeSheet();goPuzzle(z.dataset.pz);return}
   const c=e.target.closest('[data-d]');if(c)openDino(c.dataset.d)});
@@ -745,7 +736,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.7';
+const APP_VERSION='2026-12-13.8';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
