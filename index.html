@@ -53,6 +53,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 .sp.talk{animation:talk .8s ease-in-out infinite}
 @keyframes talk{50%{transform:scale(1.12);box-shadow:0 0 0 8px rgba(255,107,44,.3)}}
 .withsp{display:flex;align-items:center;gap:12px}
+.withsp>#albumSp{flex:none}
 .ico{font-size:1.3em;line-height:1;margin-right:.3em}
 </style>
 </head>
@@ -736,7 +737,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.9';
+const APP_VERSION='2026-12-13.10';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
