@@ -1,6 +1,6 @@
 // Service Worker: macht die App installierbar und offline nutzbar.
 // Die Dino-Bilder liegen separat in IndexedDB (siehe index.html).
-const V = 'dino-v2';
+const V = 'dino-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -20,9 +20,10 @@ self.addEventListener('fetch', e => {
 
   // Eigene Dateien: erst Netz (für Updates), sonst Cache (offline)
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(res => {
+    // cache:'no-cache' fragt immer beim Server nach, damit Updates sofort ankommen
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
       const copy = res.clone();
-      caches.open(V).then(c => c.put(req, copy));
+      if (res.ok && !url.search) caches.open(V).then(c => c.put(req, copy));
       return res;
     }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
     return;

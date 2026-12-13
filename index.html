@@ -510,6 +510,7 @@ function renderQ(){
     $('#again').addEventListener('click',startQuiz);$('#toAlbum').addEventListener('click',()=>show('album'));
     speak(said,box.querySelector('.sp'));
     if(s>=5)confetti();
+    if(updateReady)setTimeout(()=>location.reload(),9000);
     return;
   }
   const q=quiz.qs[quiz.i];
@@ -595,8 +596,35 @@ $('#installBtn').addEventListener('click',async()=>{
     <p>Danach startet die App mit eigenem Symbol und funktioniert auch offline, sobald die Bilder gespeichert sind.</p>`);
 });
 
+/* ---------- Updates ---------- */
+// Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
+const APP_VERSION='2026-12-13.2';
+let updateReady=false,lastCheck=0;
+const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
+function applyUpdate(){
+  // Nicht mitten im Quiz neu laden: dann erst am Ende des Quiz
+  if(quizRunning()&&!document.hidden){updateReady=true;return}
+  location.reload();
+}
+async function checkUpdate(){
+  if(!navigator.onLine||Date.now()-lastCheck<60000)return;lastCheck=Date.now();
+  try{
+    const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(/APP_VERSION='([^']+)'/);
+    if(m&&m[1]!==APP_VERSION){
+      try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+      applyUpdate();
+    }
+  }catch(e){}
+}
+if(location.protocol.startsWith('http')){
+  setTimeout(checkUpdate,3000);
+  setInterval(checkUpdate,15*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+  window.addEventListener('online',checkUpdate);
+}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 }
 
 /* ---------- Start ---------- */
