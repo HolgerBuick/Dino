@@ -605,9 +605,9 @@ $('#memBox').addEventListener('click',e=>{
 });
 
 /* ---------- Puzzle ---------- */
-// Nur Dinos aus dem Album; immer 16 Teile; geschafft = goldener Rahmen im Album
+// Nur Dinos aus dem Album; immer 9 Teile (3x3); geschafft = goldener Rahmen im Album
 let pz=null;
-const PZ_N=4;
+const PZ_N=3;
 const loadImg=u=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
 const toPuzzleTop=()=>scrollTo(0,$('#v-puzzle').getBoundingClientRect().top+scrollY-$('nav').offsetHeight);
 function goPuzzle(id){show('puzzle');toPuzzleTop();startPuzzle(id)}
@@ -737,7 +737,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.10';
+const APP_VERSION='2026-12-13.11';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
