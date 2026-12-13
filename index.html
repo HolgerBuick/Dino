@@ -33,6 +33,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 .hero .pic{aspect-ratio:4/3;border-radius:28px;border:6px solid var(--sand2);box-shadow:0 12px 0 rgba(0,0,0,.18);transform:rotate(2deg)}
 .store{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;font-size:15px}
 .store b{color:var(--sand2)}
+.lic{font-size:13px!important;opacity:.75!important;margin:14px 0 0}
 .btn{background:var(--accent);color:#fff;font-weight:800;padding:10px 20px;box-shadow:0 4px 0 #b84413}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b84413}
 .btn.soft{background:#fff;color:var(--jungle);box-shadow:0 4px 0 #c9b98a}
@@ -71,6 +72,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
         <button class="btn" id="shareBtn"><span class="ico">📤</span>Teilen</button>
         <button class="btn" id="installBtn"><span class="ico">📲</span>Als App installieren</button>
       </div>
+      <p class="lic">Bilder: Wikipedia &amp; Wikimedia Commons, nur frei lizenzierte Bilder. Urheber und Lizenz stehen im Steckbrief unter „Bildquelle“.</p>
     </div>
     <div class="pic" style="--c:#8a3a2a"><img id="heroImg" alt="Tyrannosaurus rex"></div>
   </div>
@@ -82,7 +84,7 @@ nav .wrap{display:flex;gap:8px;overflow-x:auto}
 nav button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;color:var(--jungle);font-family:Fredoka,sans-serif;font-size:15px;padding:6px 8px;box-shadow:0 3px 0 #d8c78f;min-width:64px}
 nav button .ni{font-size:34px;line-height:1.1}
 nav button[aria-selected=true]{background:var(--jungle);color:#fff;box-shadow:0 3px 0 #0f2a16}
-section.view{display:none;padding:22px 0 60px}
+section.view{display:none;padding:22px 0 60px;min-height:100vh}
 section.view.on{display:block}
 .view h2{font-size:clamp(28px,5vw,40px);color:var(--jungle);margin-bottom:6px}
 .lead{margin:0 0 16px;font-size:18px}
@@ -158,11 +160,13 @@ section.view.on{display:block}
 
 <style>
 .gamebox{background:#fff;border-radius:28px;padding:16px;box-shadow:0 8px 0 #e3cf93;max-width:760px;margin:0 auto}
-.sizes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
-.sizes button{background:var(--sand);border:4px solid var(--sand2);padding:8px;display:grid;gap:3px;min-height:0}
-.sizes button.on{border-color:var(--accent);background:#ffe1d2}
-.sizes button i{display:block;width:14px;height:14px;border-radius:3px;background:var(--jungle2)}
-.memgrid{display:grid;gap:8px;margin:0 auto}
+#v-memory{padding-top:10px}
+#v-memory>.withsp{margin-bottom:8px}
+#memBox{padding:8px}
+.memgrid{display:grid;gap:6px;margin:0 auto;grid-template-columns:repeat(var(--cols),1fr);
+  width:min(100%,calc((100vh - 215px) / var(--rows) * .75 * var(--cols)));width:min(100%,calc((100dvh - 215px) / var(--rows) * .75 * var(--cols)))}
+.mcard,.mcard .bk,.mcard .fr{border-radius:10px}
+.mcard .fr{border-width:3px}
 .mcard{aspect-ratio:3/4;border-radius:14px;padding:0;position:relative;background:none;perspective:600px;min-height:0}
 .mcard .in{position:absolute;inset:0;transition:transform .4s;transform-style:preserve-3d}
 .mcard.up .in{transform:rotateY(180deg)}
@@ -185,8 +189,7 @@ section.view.on{display:block}
 .pzprev{width:90px;border-radius:12px;background-size:100% 100%;border:4px solid #fff;box-shadow:0 4px 0 #e3cf93}
 </style>
 <section class="view" id="v-memory">
-  <div class="withsp"><span data-spk="Memory. Hier spielen alle Dinos mit, die du schon gepuzzelt hast, also die mit dem goldenen Rahmen. Decke immer zwei Karten auf und finde die Paare! Mit den Knöpfen oben kannst du aussuchen, wie viele Karten es sind."></span><div><h2>Dino-Memory</h2>
-  <p class="lead">Finde die Paare! Es spielen die Dinos mit goldenem Rahmen mit.</p></div></div>
+  <div class="withsp"><span data-spk="Memory. Hier spielen alle Dinos mit, die du schon gepuzzelt hast, also die mit dem goldenen Rahmen. Decke immer zwei Karten auf und finde die Paare!"></span><h2>Dino-Memory</h2></div>
   <div class="gamebox" id="memBox"></div>
 </section>
 <section class="view" id="v-puzzle">
@@ -252,16 +255,9 @@ section.view.on{display:block}
 <div class="sheet" id="dlg" role="dialog" aria-modal="true" aria-label="Dialog"><div class="panel dpanel"><button class="close" id="dlgClose" aria-label="Schließen">✖</button><div class="pbody" id="dlgBody"></div></div></div>
 <template id="qrTpl"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect width="37" height="37" fill="#fff"/><path fill="#1f4d2b" d="M4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM7,4h1v1h-1zM8,4h1v1h-1zM9,4h1v1h-1zM10,4h1v1h-1zM12,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM15,4h1v1h-1zM16,4h1v1h-1zM17,4h1v1h-1zM18,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM28,4h1v1h-1zM29,4h1v1h-1zM30,4h1v1h-1zM31,4h1v1h-1zM32,4h1v1h-1zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h1v1h-1zM15,5h1v1h-1zM16,5h1v1h-1zM17,5h1v1h-1zM18,5h1v1h-1zM19,5h1v1h-1zM23,5h1v1h-1zM26,5h1v1h-1zM32,5h1v1h-1zM4,6h1v1h-1zM6,6h1v1h-1zM7,6h1v1h-1zM8,6h1v1h-1zM10,6h1v1h-1zM12,6h1v1h-1zM13,6h1v1h-1zM14,6h1v1h-1zM15,6h1v1h-1zM16,6h1v1h-1zM17,6h1v1h-1zM18,6h1v1h-1zM22,6h1v1h-1zM23,6h1v1h-1zM26,6h1v1h-1zM28,6h1v1h-1zM29,6h1v1h-1zM30,6h1v1h-1zM32,6h1v1h-1zM4,7h1v1h-1zM6,7h1v1h-1zM7,7h1v1h-1zM8,7h1v1h-1zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM18,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM21,7h1v1h-1zM23,7h1v1h-1zM24,7h1v1h-1zM26,7h1v1h-1zM28,7h1v1h-1zM29,7h1v1h-1zM30,7h1v1h-1zM32,7h1v1h-1zM4,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM13,8h1v1h-1zM15,8h1v1h-1zM16,8h1v1h-1zM17,8h1v1h-1zM19,8h1v1h-1zM22,8h1v1h-1zM23,8h1v1h-1zM26,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM32,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM13,9h1v1h-1zM14,9h1v1h-1zM15,9h1v1h-1zM17,9h1v1h-1zM18,9h1v1h-1zM21,9h1v1h-1zM22,9h1v1h-1zM24,9h1v1h-1zM26,9h1v1h-1zM32,9h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM6,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM10,10h1v1h-1zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM27,10h1v1h-1zM28,10h1v1h-1zM29,10h1v1h-1zM30,10h1v1h-1zM31,10h1v1h-1zM32,10h1v1h-1zM13,11h1v1h-1zM16,11h1v1h-1zM18,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM22,11h1v1h-1zM4,12h1v1h-1zM7,12h1v1h-1zM8,12h1v1h-1zM9,12h1v1h-1zM10,12h1v1h-1zM11,12h1v1h-1zM12,12h1v1h-1zM13,12h1v1h-1zM16,12h1v1h-1zM17,12h1v1h-1zM18,12h1v1h-1zM20,12h1v1h-1zM21,12h1v1h-1zM23,12h1v1h-1zM25,12h1v1h-1zM28,12h1v1h-1zM30,12h1v1h-1zM31,12h1v1h-1zM32,12h1v1h-1zM4,13h1v1h-1zM6,13h1v1h-1zM7,13h1v1h-1zM11,13h1v1h-1zM12,13h1v1h-1zM14,13h1v1h-1zM15,13h1v1h-1zM16,13h1v1h-1zM18,13h1v1h-1zM19,13h1v1h-1zM20,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM28,13h1v1h-1zM30,13h1v1h-1zM31,13h1v1h-1zM5,14h1v1h-1zM6,14h1v1h-1zM8,14h1v1h-1zM10,14h1v1h-1zM12,14h1v1h-1zM13,14h1v1h-1zM15,14h1v1h-1zM18,14h1v1h-1zM19,14h1v1h-1zM20,14h1v1h-1zM21,14h1v1h-1zM24,14h1v1h-1zM30,14h1v1h-1zM4,15h1v1h-1zM6,15h1v1h-1zM8,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM16,15h1v1h-1zM18,15h1v1h-1zM19,15h1v1h-1zM21,15h1v1h-1zM23,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM26,15h1v1h-1zM28,15h1v1h-1zM29,15h1v1h-1zM32,15h1v1h-1zM5,16h1v1h-1zM6,16h1v1h-1zM8,16h1v1h-1zM10,16h1v1h-1zM12,16h1v1h-1zM13,16h1v1h-1zM14,16h1v1h-1zM15,16h1v1h-1zM17,16h1v1h-1zM18,16h1v1h-1zM20,16h1v1h-1zM24,16h1v1h-1zM26,16h1v1h-1zM27,16h1v1h-1zM32,16h1v1h-1zM4,17h1v1h-1zM5,17h1v1h-1zM6,17h1v1h-1zM7,17h1v1h-1zM8,17h1v1h-1zM9,17h1v1h-1zM11,17h1v1h-1zM16,17h1v1h-1zM19,17h1v1h-1zM20,17h1v1h-1zM22,17h1v1h-1zM24,17h1v1h-1zM25,17h1v1h-1zM26,17h1v1h-1zM27,17h1v1h-1zM28,17h1v1h-1zM29,17h1v1h-1zM30,17h1v1h-1zM31,17h1v1h-1zM32,17h1v1h-1zM7,18h1v1h-1zM8,18h1v1h-1zM9,18h1v1h-1zM10,18h1v1h-1zM11,18h1v1h-1zM12,18h1v1h-1zM16,18h1v1h-1zM18,18h1v1h-1zM19,18h1v1h-1zM20,18h1v1h-1zM21,18h1v1h-1zM22,18h1v1h-1zM23,18h1v1h-1zM24,18h1v1h-1zM25,18h1v1h-1zM26,18h1v1h-1zM28,18h1v1h-1zM30,18h1v1h-1zM32,18h1v1h-1zM4,19h1v1h-1zM6,19h1v1h-1zM7,19h1v1h-1zM9,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM17,19h1v1h-1zM18,19h1v1h-1zM19,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM24,19h1v1h-1zM27,19h1v1h-1zM30,19h1v1h-1zM32,19h1v1h-1zM4,20h1v1h-1zM6,20h1v1h-1zM9,20h1v1h-1zM10,20h1v1h-1zM13,20h1v1h-1zM15,20h1v1h-1zM22,20h1v1h-1zM23,20h1v1h-1zM24,20h1v1h-1zM27,20h1v1h-1zM29,20h1v1h-1zM4,21h1v1h-1zM8,21h1v1h-1zM12,21h1v1h-1zM14,21h1v1h-1zM16,21h1v1h-1zM19,21h1v1h-1zM22,21h1v1h-1zM23,21h1v1h-1zM24,21h1v1h-1zM28,21h1v1h-1zM30,21h1v1h-1zM31,21h1v1h-1zM4,22h1v1h-1zM5,22h1v1h-1zM6,22h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM15,22h1v1h-1zM17,22h1v1h-1zM18,22h1v1h-1zM19,22h1v1h-1zM23,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM29,22h1v1h-1zM32,22h1v1h-1zM4,23h1v1h-1zM5,23h1v1h-1zM9,23h1v1h-1zM12,23h1v1h-1zM13,23h1v1h-1zM14,23h1v1h-1zM17,23h1v1h-1zM22,23h1v1h-1zM24,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM29,23h1v1h-1zM30,23h1v1h-1zM4,24h1v1h-1zM5,24h1v1h-1zM8,24h1v1h-1zM9,24h1v1h-1zM10,24h1v1h-1zM12,24h1v1h-1zM14,24h1v1h-1zM15,24h1v1h-1zM17,24h1v1h-1zM20,24h1v1h-1zM21,24h1v1h-1zM23,24h1v1h-1zM24,24h1v1h-1zM25,24h1v1h-1zM26,24h1v1h-1zM27,24h1v1h-1zM28,24h1v1h-1zM29,24h1v1h-1zM30,24h1v1h-1zM31,24h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM15,25h1v1h-1zM16,25h1v1h-1zM17,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM22,25h1v1h-1zM24,25h1v1h-1zM28,25h1v1h-1zM29,25h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM6,26h1v1h-1zM7,26h1v1h-1zM8,26h1v1h-1zM9,26h1v1h-1zM10,26h1v1h-1zM12,26h1v1h-1zM13,26h1v1h-1zM17,26h1v1h-1zM19,26h1v1h-1zM21,26h1v1h-1zM22,26h1v1h-1zM23,26h1v1h-1zM24,26h1v1h-1zM26,26h1v1h-1zM28,26h1v1h-1zM29,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM12,27h1v1h-1zM13,27h1v1h-1zM17,27h1v1h-1zM21,27h1v1h-1zM23,27h1v1h-1zM24,27h1v1h-1zM28,27h1v1h-1zM31,27h1v1h-1zM4,28h1v1h-1zM6,28h1v1h-1zM7,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM13,28h1v1h-1zM15,28h1v1h-1zM16,28h1v1h-1zM17,28h1v1h-1zM19,28h1v1h-1zM20,28h1v1h-1zM23,28h1v1h-1zM24,28h1v1h-1zM25,28h1v1h-1zM26,28h1v1h-1zM27,28h1v1h-1zM28,28h1v1h-1zM29,28h1v1h-1zM31,28h1v1h-1zM32,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM7,29h1v1h-1zM8,29h1v1h-1zM10,29h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM14,29h1v1h-1zM15,29h1v1h-1zM16,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM20,29h1v1h-1zM21,29h1v1h-1zM22,29h1v1h-1zM24,29h1v1h-1zM25,29h1v1h-1zM32,29h1v1h-1zM4,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM10,30h1v1h-1zM14,30h1v1h-1zM18,30h1v1h-1zM19,30h1v1h-1zM21,30h1v1h-1zM23,30h1v1h-1zM24,30h1v1h-1zM27,30h1v1h-1zM28,30h1v1h-1zM30,30h1v1h-1zM31,30h1v1h-1zM32,30h1v1h-1zM4,31h1v1h-1zM10,31h1v1h-1zM14,31h1v1h-1zM16,31h1v1h-1zM17,31h1v1h-1zM18,31h1v1h-1zM19,31h1v1h-1zM25,31h1v1h-1zM26,31h1v1h-1zM28,31h1v1h-1zM29,31h1v1h-1zM30,31h1v1h-1zM32,31h1v1h-1zM4,32h1v1h-1zM5,32h1v1h-1zM6,32h1v1h-1zM7,32h1v1h-1zM8,32h1v1h-1zM9,32h1v1h-1zM10,32h1v1h-1zM12,32h1v1h-1zM16,32h1v1h-1zM22,32h1v1h-1zM23,32h1v1h-1zM24,32h1v1h-1zM27,32h1v1h-1z"/></svg></template>
 <style>
-footer{background:var(--jungle);color:#e8f3e0;padding:22px 0 30px;font-size:14px}
-footer a{color:var(--sand2)}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
 .confetti{position:fixed;top:-20px;width:12px;height:18px;z-index:30;pointer-events:none;animation:fall 2.2s linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 </style>
-<footer><div class="wrap">
-  <div>Bilder: Wikipedia &amp; Wikimedia Commons, nur frei lizenzierte Bilder. Urheber und Lizenz findest du im Steckbrief unter „Bildquelle“.</div>
-  <button class="btn soft" id="clearBtn"><span class="ico">🗑️</span>Bilder-Speicher leeren</button>
-</div></footer>
 
 <script>
 {
@@ -326,7 +322,6 @@ function dbReq(mode,fn){
 const dbGet=k=>dbReq('readonly',s=>s.get(k));
 const dbPut=(k,v)=>dbReq('readwrite',s=>s.put(v,k));
 const dbKeys=()=>dbReq('readonly',s=>s.getAllKeys());
-const dbClear=()=>dbReq('readwrite',s=>s.clear());
 
 const urls={},credits={},pending={};
 async function lookup(title){
@@ -384,11 +379,6 @@ $('#loadAll').addEventListener('click',async e=>{
   b.disabled=false;b.textContent='Alle Bilder speichern';updateStore();
   document.querySelectorAll('img[data-img]:not(.on)').forEach(i=>hydrate(i.parentNode));
 });
-$('#clearBtn').addEventListener('click',async()=>{
-  try{await dbClear()}catch(e){}
-  for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
-  updateStore();
-});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* ---------- Vorlesen & Töne ---------- */
@@ -434,7 +424,7 @@ function show(v,say){
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(v==='album')renderAlbum();
   if(v==='quiz'&&!quiz)startQuiz();
-  if(v==='memory'&&(!mem||mem.won))renderMemory();
+  if(v==='memory'){if(!mem||mem.won)renderMemory();scrollTo(0,$('#v-memory').getBoundingClientRect().top+scrollY-$('nav').offsetHeight)}
 }
 document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v,true)));
 
@@ -585,8 +575,8 @@ function renderQ(){
 
 
 /* ---------- Memory ---------- */
-let mem=null,memPairs=+(localStorage.getItem('dino-mem')||3);
-const sizeBtns=(opts,cur,attr)=>`<div class="sizes">${opts.map(o=>`<button data-${attr}="${o.k}" class="${o.k===cur?'on':''}" data-say="${esc(o.s)}" aria-label="${esc(o.s)}" style="grid-template-columns:repeat(${o.c},14px)">${'<i></i>'.repeat(o.n)}</button>`).join('')}</div>`;
+let mem=null;
+const MEM_MAX=12; // höchstens 12 Paare = 4 x 6 Karten
 function renderMemory(){
   const box=$('#memBox');const have=album.filter(id=>byId[id]&&gold.includes(id)); // nur gepuzzelte Dinos
   if(have.length<2){
@@ -596,17 +586,14 @@ function renderMemory(){
     $('#memQuiz').addEventListener('click',()=>show('album',true));
     mem=null;return;
   }
-  const opts=[{k:2,n:4,c:2,s:'2 Paare'},{k:3,n:6,c:3,s:'3 Paare'},{k:4,n:8,c:4,s:'4 Paare'},{k:6,n:12,c:4,s:'6 Paare'},{k:8,n:16,c:4,s:'8 Paare'}].filter(o=>o.k<=have.length);
-  if(!opts.some(o=>o.k===memPairs))memPairs=opts[Math.min(1,opts.length-1)].k;
-  const ids=shuffle(have).slice(0,memPairs);
+  // Alle freigeschalteten (gepuzzelten) Dinos spielen mit, höchstens 12 Paare
+  const ids=shuffle(have).slice(0,MEM_MAX);const pairs=ids.length;
   mem={cards:shuffle([...ids,...ids]),open:[],found:0,lock:false,won:false};
-  const cols=memPairs<=2?2:memPairs===3?3:4;
-  box.innerHTML=sizeBtns(opts,memPairs,'mp')+`<div class="memgrid" style="grid-template-columns:repeat(${cols},1fr);max-width:${cols*130}px">${mem.cards.map((id,i)=>`<button class="mcard" data-mc="${i}" aria-label="Karte ${i+1}"><div class="in"><div class="bk">🦕</div><div class="fr">${picHTML(byId[id])}</div></div></button>`).join('')}</div><div id="memMsg"></div>`;
+  const cols=pairs<=2?2:pairs===3?3:4,rows=Math.ceil(pairs*2/cols);
+  box.innerHTML=`<div class="memgrid" style="--cols:${cols};--rows:${rows}">${mem.cards.map((id,i)=>`<button class="mcard" data-mc="${i}" aria-label="Karte ${i+1}"><div class="in"><div class="bk">🦕</div><div class="fr">${picHTML(byId[id])}</div></div></button>`).join('')}</div><div id="memMsg"></div>`;
   hydrate(box);
 }
 $('#memBox').addEventListener('click',e=>{
-  const sz=e.target.closest('[data-mp]');
-  if(sz){memPairs=+sz.dataset.mp;try{localStorage.setItem('dino-mem',memPairs)}catch(x){}renderMemory();return}
   if(e.target.closest('#memAgain')){renderMemory();speak('Neues Spiel!');return}
   const c=e.target.closest('[data-mc]');if(!c||!mem||mem.lock||c.classList.contains('up'))return;
   c.classList.add('up');mem.open.push(c);
@@ -758,7 +745,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.6';
+const APP_VERSION='2026-12-13.7';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
