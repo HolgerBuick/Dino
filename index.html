@@ -26,6 +26,7 @@ button:focus-visible,a:focus-visible{outline:4px solid var(--accent);outline-off
 
 /* Kopfbereich */
 header{background:var(--jungle);color:#fff;position:relative;overflow:hidden}
+header[hidden]{display:none}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40px;background:var(--sand);clip-path:polygon(0 60%,8% 30%,18% 70%,30% 25%,42% 65%,55% 20%,68% 60%,80% 30%,92% 65%,100% 35%,100% 100%,0 100%)}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:28px 16px 70px}
 .hero h1{font-size:clamp(38px,7vw,64px);color:var(--sand2)}
@@ -59,7 +60,25 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 </head>
 <body>
 
-<header>
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--sand);padding:10px 0;border-bottom:3px solid var(--sand2)}
+nav .wrap{display:flex;gap:8px;overflow-x:auto}
+nav button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;color:var(--jungle);font-family:Fredoka,sans-serif;font-size:15px;padding:6px 8px;box-shadow:0 3px 0 #d8c78f;min-width:64px}
+nav button .ni{font-size:34px;line-height:1.1}
+nav button[aria-selected=true]{background:var(--jungle);color:#fff;box-shadow:0 3px 0 #0f2a16}
+section.view{display:none;padding:22px 0 60px;min-height:100vh}
+section.view.on{display:block}
+.view h2{font-size:clamp(28px,5vw,40px);color:var(--jungle);margin-bottom:6px}
+.lead{margin:0 0 16px;font-size:18px}
+</style>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-v="start" aria-selected="true" data-name="Start"><span class="ni">🏠</span>Start</button>
+  <button role="tab" data-v="lex" aria-selected="false" data-name="Dino-Lexikon"><span class="ni">🦕</span>Lexikon</button>
+  <button role="tab" data-v="quiz" aria-selected="false" data-name="Quiz"><span class="ni">❓</span>Quiz</button>
+  <button role="tab" data-v="album" aria-selected="false" data-name="Sticker-Album"><span class="ni">⭐</span>Album</button>
+  <button role="tab" data-v="memory" aria-selected="false" data-name="Memory"><span class="ni">🃏</span>Memory</button>
+</div></nav>
+<header id="v-start">
   <div class="wrap hero">
     <div>
       <h1>Dino-Entdecker</h1>
@@ -79,23 +98,6 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
   </div>
 </header>
 
-<style>
-nav{position:sticky;top:0;z-index:5;background:var(--sand);padding:10px 0;border-bottom:3px solid var(--sand2)}
-nav .wrap{display:flex;gap:8px;overflow-x:auto}
-nav button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;color:var(--jungle);font-family:Fredoka,sans-serif;font-size:15px;padding:6px 8px;box-shadow:0 3px 0 #d8c78f;min-width:64px}
-nav button .ni{font-size:34px;line-height:1.1}
-nav button[aria-selected=true]{background:var(--jungle);color:#fff;box-shadow:0 3px 0 #0f2a16}
-section.view{display:none;padding:22px 0 60px;min-height:100vh}
-section.view.on{display:block}
-.view h2{font-size:clamp(28px,5vw,40px);color:var(--jungle);margin-bottom:6px}
-.lead{margin:0 0 16px;font-size:18px}
-</style>
-<nav><div class="wrap" role="tablist">
-  <button role="tab" data-v="lex" aria-selected="true" data-name="Dino-Lexikon"><span class="ni">🦕</span>Lexikon</button>
-  <button role="tab" data-v="quiz" aria-selected="false" data-name="Quiz"><span class="ni">❓</span>Quiz</button>
-  <button role="tab" data-v="album" aria-selected="false" data-name="Sticker-Album"><span class="ni">⭐</span>Album</button>
-  <button role="tab" data-v="memory" aria-selected="false" data-name="Memory"><span class="ni">🃏</span>Memory</button>
-</div></nav>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px}
@@ -110,7 +112,7 @@ section.view.on{display:block}
 .tag.era{background:#7a5c2e;padding:2px 10px;border-radius:99px;margin:6px 6px 0 0;color:#fff}.tag.no{background:#6b4fa0}
 </style>
 <main class="wrap">
-<section class="view on" id="v-lex">
+<section class="view" id="v-lex">
   <div class="withsp"><span data-spk="Dino-Lexikon. Tippe auf einen Dino, dann erzähle ich dir etwas über ihn."></span><div><h2>Dino-Lexikon</h2>
   <p class="lead">Tippe auf einen Dino, um seinen Steckbrief zu sehen.</p></div></div>
   <div class="grid" id="lexGrid"></div>
@@ -421,9 +423,11 @@ function show(v,say){
   const tab=v==='puzzle'?'album':v; // Puzzle gehört zum Album
   document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===tab));
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $('#v-start').hidden=v!=='start'; // Startseite ist ein eigener Menüpunkt
+  scrollTo(0,0);
   if(v==='album')renderAlbum();
   if(v==='quiz'&&!quiz)startQuiz();
-  if(v==='memory'){if(!mem||mem.won)renderMemory();scrollTo(0,$('#v-memory').getBoundingClientRect().top+scrollY-$('nav').offsetHeight)}
+  if(v==='memory'&&(!mem||mem.won))renderMemory();
 }
 document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v,true)));
 
@@ -734,7 +738,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.12';
+const APP_VERSION='2026-12-13.13';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
