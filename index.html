@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dino-Entdecker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--jungle:#1f4d2b;--jungle2:#2e6b3c;--sand:#fff4d6;--sand2:#ffe7a3;--accent:#ff6b2c;--ink:#22301f;--card:#fff;--meat:#d9442b;--plant:#3f9a3a;--fish:#2b7fd9}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px}
+button:focus-visible,a:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Kopfbereich */
+header{background:var(--jungle);color:#fff;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40px;background:var(--sand);clip-path:polygon(0 60%,8% 30%,18% 70%,30% 25%,42% 65%,55% 20%,68% 60%,80% 30%,92% 65%,100% 35%,100% 100%,0 100%)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:28px 16px 70px}
+.hero h1{font-size:clamp(38px,7vw,64px);color:var(--sand2)}
+.hero p{font-size:19px;max-width:32em;opacity:.95}
+.hero .pic{aspect-ratio:4/3;border-radius:28px;border:6px solid var(--sand2);box-shadow:0 12px 0 rgba(0,0,0,.18);transform:rotate(2deg)}
+.store{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;font-size:15px}
+.store b{color:var(--sand2)}
+.btn{background:var(--accent);color:#fff;font-weight:800;padding:10px 20px;box-shadow:0 4px 0 #b84413}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b84413}
+.btn.soft{background:#fff;color:var(--jungle);box-shadow:0 4px 0 #c9b98a}
+@media(max-width:720px){.hero{grid-template-columns:1fr;padding-top:20px}.hero .pic{order:-1;transform:rotate(-1.5deg)}}
+
+/* Bilder */
+.pic{position:relative;overflow:hidden;background:var(--c,#4d8a55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'%3E%3Cpath fill='rgba(255,255,255,.4)' d='M10 45Q20 30 40 30Q55 28 62 20Q66 8 74 8Q82 8 80 14Q74 14 70 22Q66 34 70 40L72 52H66L64 42Q55 44 44 44L42 52H36L35 44Q25 44 18 48Q12 52 2 50Q8 49 10 45Z'/%3E%3C/svg%3E") center/60% no-repeat}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.pic img.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <h1>Dino-Entdecker</h1>
+      <p>Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz und sammle alle Sticker.</p>
+      <div class="store">
+        <span id="storeTxt">Bilder werden geladen …</span>
+        <button class="btn soft" id="loadAll">Alle Bilder speichern</button>
+      </div>
+    </div>
+    <div class="pic" style="--c:#8a3a2a"><img id="heroImg" alt="Tyrannosaurus rex"></div>
+  </div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--sand);padding:10px 0;border-bottom:3px solid var(--sand2)}
+nav .wrap{display:flex;gap:8px;overflow-x:auto}
+nav button{flex:none;background:#fff;color:var(--jungle);font-family:Fredoka,sans-serif;font-size:19px;padding:8px 18px;box-shadow:0 3px 0 #d8c78f}
+nav button[aria-selected=true]{background:var(--jungle);color:#fff;box-shadow:0 3px 0 #0f2a16}
+section.view{display:none;padding:22px 0 60px}
+section.view.on{display:block}
+.view h2{font-size:clamp(28px,5vw,40px);color:var(--jungle);margin-bottom:6px}
+.lead{margin:0 0 16px;font-size:18px}
+</style>
+<nav><div class="wrap" role="tablist">
+  <button role="tab" data-v="lex" aria-selected="true">Dino-Lexikon</button>
+  <button role="tab" data-v="quiz" aria-selected="false">Quiz</button>
+  <button role="tab" data-v="zeit" aria-selected="false">Zeitreise</button>
+  <button role="tab" data-v="album" aria-selected="false">Sticker-Album</button>
+</div></nav>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chips button{background:#fff;color:var(--ink);padding:6px 16px;font-weight:700;border:3px solid var(--sand2)}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px}
+.card{background:var(--card);border-radius:24px;padding:0;text-align:left;overflow:hidden;box-shadow:0 6px 0 #e3cf93;display:flex;flex-direction:column;transition:transform .15s}
+.card:hover{transform:translateY(-4px) rotate(-.5deg)}
+.card .pic{aspect-ratio:4/3}
+.card .txt{padding:12px 16px 16px}
+.card h3{font-size:22px;color:var(--jungle)}
+.card small{display:block;color:#5b6b55;font-size:15px}
+.tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800;color:#fff;margin:6px 6px 0 0}
+.tag.Pflanzen{background:var(--plant)}.tag.Fleisch{background:var(--meat)}.tag.Fisch{background:var(--fish)}
+.tag.era{background:#7a5c2e}.tag.no{background:#6b4fa0}
+</style>
+<main class="wrap">
+<section class="view on" id="v-lex">
+  <h2>Dino-Lexikon</h2>
+  <p class="lead">Tippe auf einen Dino, um seinen Steckbrief zu sehen.</p>
+  <div class="chips" id="filters"></div>
+  <div class="grid" id="lexGrid"></div>
+</section>
+
+<style>
+.quizbox{background:#fff;border-radius:28px;padding:22px;box-shadow:0 8px 0 #e3cf93;max-width:760px;margin:0 auto}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;color:#5b6b55}
+.stars{color:var(--accent);font-size:22px;letter-spacing:2px}
+.qtext{font-family:Fredoka,sans-serif;font-size:clamp(24px,4.5vw,34px);color:var(--jungle);margin:12px 0}
+.qpic{aspect-ratio:16/10;border-radius:20px;margin-bottom:14px}
+.qpair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.qpair .pic{aspect-ratio:4/3;border-radius:18px}
+.opts{display:grid;gap:12px}
+.opts button{background:var(--sand);color:var(--ink);font-size:20px;font-weight:800;padding:14px;border:4px solid var(--sand2);text-align:center}
+.opts button.right{background:#c9f0c3;border-color:var(--plant)}
+.opts button.wrong{background:#ffd0c6;border-color:var(--meat)}
+.fb{margin-top:14px;font-size:18px;min-height:1.5em}
+.fb b{font-family:Fredoka,sans-serif;font-size:24px}
+.qfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:space-between}
+.big{font-size:64px;text-align:center;font-family:Fredoka,sans-serif;color:var(--accent);margin:10px 0}
+</style>
+<section class="view" id="v-quiz">
+  <h2>Dino-Quiz</h2>
+  <p class="lead">Beantworte 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker!</p>
+  <div class="quizbox" id="quizBox"></div>
+</section>
+
+<style>
+.era{border-radius:26px;padding:20px;margin-bottom:18px;color:#fff}
+.era h3{font-size:30px}
+.era p{margin:4px 0 12px;max-width:44em}
+.era .yrs{font-weight:800;opacity:.9}
+.dur{height:16px;border-radius:99px;background:rgba(255,255,255,.25);margin:8px 0 14px;overflow:hidden}
+.dur i{display:block;height:100%;background:#fff;border-radius:99px}
+.minis{display:flex;flex-wrap:wrap;gap:10px}
+.mini{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);color:var(--ink);border-radius:99px;padding:4px 14px 4px 4px;font-weight:800}
+.mini .pic{width:44px;height:44px;border-radius:50%;background-size:80%}
+.now{background:var(--jungle);color:#fff;border-radius:26px;padding:18px 20px}
+</style>
+<section class="view" id="v-zeit">
+  <h2>Zeitreise</h2>
+  <p class="lead">Dinosaurier lebten im Erdmittelalter. Das dauerte etwa 186 Millionen Jahre und hat drei Abschnitte.</p>
+  <div id="eras"></div>
+  <div class="now"><h3>Und wir Menschen?</h3><p style="margin:6px 0 0">Die Dinosaurier starben vor 66 Millionen Jahren aus, vermutlich nach dem Einschlag eines riesigen Asteroiden. Uns Menschen gibt es erst seit etwa 300.000 Jahren. Wir haben also nie einen Dino getroffen! Aber ihre Nachfahren leben noch heute: <b>die Vögel</b>.</p></div>
+</section>
+
+<style>
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px}
+.stk{background:#fff;border-radius:20px;padding:8px;text-align:center;box-shadow:0 5px 0 #e3cf93;font-weight:800;font-size:15px}
+.stk .pic{aspect-ratio:1;border-radius:14px;margin-bottom:6px}
+.stk.locked .pic{filter:grayscale(1) brightness(.5)}
+.stk.locked .pic img{display:none}
+.stk.locked span{color:#999}
+.progress{height:22px;background:#fff;border-radius:99px;overflow:hidden;margin:8px 0 20px;border:3px solid var(--sand2)}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .6s}
+</style>
+<section class="view" id="v-album">
+  <h2>Sticker-Album</h2>
+  <p class="lead" id="albumTxt"></p>
+  <div class="progress"><i id="albumBar" style="width:0"></i></div>
+  <div class="album" id="albumGrid"></div>
+</section>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,40,20,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.panel{background:var(--sand);width:min(820px,100%);max-height:94vh;overflow-y:auto;border-radius:28px 28px 0 0;animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.panel .pic{aspect-ratio:16/10}
+.pbody{padding:18px 20px 28px}
+.pbody h2{font-size:clamp(30px,6vw,44px);color:var(--jungle)}
+.say{color:#5b6b55;font-style:italic;margin:2px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.facts{margin:10px 0 0;padding:0;list-style:none}
+.facts li{background:#fff;border-radius:16px;padding:10px 14px 10px 44px;margin-bottom:8px;position:relative;font-size:18px}
+.facts li::before{content:"";position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--accent)}
+.size h3,.facts-h{font-size:22px;color:var(--jungle);margin:18px 0 8px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px;font-weight:700;font-size:15px}
+.bar i{display:block;height:22px;border-radius:99px;background:#c9b98a;min-width:6px}
+.bar.d i{background:var(--accent)}
+.credit{font-size:13px;color:#5b6b55;margin-top:16px}
+.credit a{color:var(--jungle)}
+.close{position:sticky;top:10px;float:right;margin:10px 10px -54px 0;z-index:2;background:#fff;color:var(--jungle);font-weight:800;padding:8px 16px;box-shadow:0 3px 0 #c9b98a}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Steckbrief"><div class="panel" id="panel"></div></div>
+
+<style>
+footer{background:var(--jungle);color:#e8f3e0;padding:22px 0 30px;font-size:14px}
+footer a{color:var(--sand2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.confetti{position:fixed;top:-20px;width:12px;height:18px;z-index:30;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+<footer><div class="wrap">
+  <div>Bilder: Wikipedia &amp; Wikimedia Commons, nur frei lizenzierte Bilder. Urheber und Lizenz findest du im Steckbrief unter „Bildquelle“.</div>
+  <button class="btn soft" id="clearBtn">Bilder-Speicher leeren</button>
+</div></footer>
+
+<script>
+{
+const DINOS=[
+{id:'trex',name:'Tyrannosaurus rex',say:'Ty-ran-no-sau-rus Rex',wiki:'Tyrannosaurus',era:'Kreide',from:68,to:66,len:12,lenTxt:'bis 12 m lang',wt:'etwa 8 Tonnen',food:'Fleisch',dino:1,c:'#8a3a2a',short:'Der König der Echsen',facts:['Seine Zähne waren so lang wie eine Banane.','Er hatte einen der stärksten Bisse aller Landtiere.','Seine Arme waren kurz, aber sehr kräftig.']},
+{id:'trice',name:'Triceratops',say:'Tri-ze-ra-tops',wiki:'Triceratops',era:'Kreide',from:68,to:66,len:9,lenTxt:'bis 9 m lang',wt:'6 bis 10 Tonnen',food:'Pflanzen',dino:1,c:'#7d6a2e',short:'Das Drei-Horn-Gesicht',facts:['Sein Name bedeutet „Drei-Horn-Gesicht“.','Der große Nackenschild war aus Knochen.','Er lebte zur selben Zeit wie der Tyrannosaurus rex.']},
+{id:'stego',name:'Stegosaurus',say:'Ste-go-sau-rus',wiki:'Stegosaurus',era:'Jura',from:155,to:150,len:9,lenTxt:'bis 9 m lang',wt:'etwa 5 Tonnen',food:'Pflanzen',dino:1,c:'#5d7a2e',short:'Der mit den Rückenplatten',facts:['Auf dem Rücken trug er große Knochenplatten.','Mit den Stacheln am Schwanz konnte er sich wehren.','Sein Gehirn war im Vergleich zum Körper winzig klein.']},
+{id:'brachio',name:'Brachiosaurus',say:'Bra-chi-o-sau-rus',wiki:'Brachiosaurus',era:'Jura',from:154,to:150,len:22,lenTxt:'etwa 22 m lang',wt:'über 30 Tonnen',food:'Pflanzen',dino:1,c:'#3f6e5a',short:'Der Riese mit dem langen Hals',facts:['Mit seinem langen Hals kam er an Blätter hoch oben in den Bäumen.','Er war so hoch wie ein Haus mit vier Stockwerken.','Seine Vorderbeine waren länger als die Hinterbeine.']},
+{id:'velo',name:'Velociraptor',say:'We-lo-zi-rap-tor',wiki:'Velociraptor',era:'Kreide',from:75,to:71,len:2,lenTxt:'etwa 2 m lang',wt:'etwa 15 Kilogramm',food:'Fleisch',dino:1,c:'#9a5a2a',short:'Der flinke Jäger mit Federn',facts:['Er war nur etwa so groß wie ein Truthahn.','Er hatte Federn, fast wie ein Vogel.','An jedem Fuß hatte er eine große, gebogene Kralle.']},
+{id:'diplo',name:'Diplodocus',say:'Di-plo-do-kus',wiki:'Diplodocus',era:'Jura',from:154,to:152,len:26,lenTxt:'bis 26 m lang',wt:'etwa 15 Tonnen',food:'Pflanzen',dino:1,c:'#4f6f7a',short:'Der Super-Lange',facts:['Er war länger als zwei Busse hintereinander.','Sein Schwanz war lang und dünn wie eine Peitsche.','Mit stiftförmigen Zähnen rupfte er Blätter ab.']},
+{id:'ankylo',name:'Ankylosaurus',say:'An-ky-lo-sau-rus',wiki:'Ankylosaurus',era:'Kreide',from:68,to:66,len:7,lenTxt:'bis 7 m lang',wt:'etwa 6 Tonnen',food:'Pflanzen',dino:1,c:'#6b5a3e',short:'Der lebende Panzer',facts:['Sein Rücken war mit Knochenplatten gepanzert.','Am Schwanz hatte er eine schwere Knochenkeule.','Er lebte zur selben Zeit wie der Tyrannosaurus rex.']},
+{id:'spino',name:'Spinosaurus',say:'Spi-no-sau-rus',wiki:'Spinosaurus',era:'Kreide',from:99,to:93,len:15,lenTxt:'bis 15 m lang',wt:'etwa 7 Tonnen',food:'Fisch',dino:1,c:'#2f5f7a',short:'Der Fischjäger mit Segel',facts:['Auf dem Rücken trug er ein großes Segel.','Er war vermutlich sogar länger als der Tyrannosaurus rex.','Er fing Fische und war viel am und im Wasser.']},
+{id:'para',name:'Parasaurolophus',say:'Pa-ra-sau-ro-lo-fus',wiki:'Parasaurolophus',era:'Kreide',from:77,to:73,len:9.5,lenTxt:'etwa 9,5 m lang',wt:'etwa 2,5 Tonnen',food:'Pflanzen',dino:1,c:'#7a4f6b',short:'Der Trompeter',facts:['Auf dem Kopf hatte er einen langen, hohlen Knochenkamm.','Damit konnte er vermutlich laute Töne machen, wie eine Trompete.','Vorne hatte er einen Schnabel, ähnlich wie eine Ente.']},
+{id:'ptera',name:'Pteranodon',say:'Pte-ra-no-don',wiki:'Pteranodon',era:'Kreide',from:86,to:84,len:6,lenTxt:'bis 6 m Flügelspannweite',wt:'nur etwa 25 Kilogramm',food:'Fisch',dino:0,c:'#3a5f8a',short:'Der Flugsaurier',facts:['Achtung: Er war gar kein Dinosaurier, sondern ein Flugsaurier!','Mit ausgebreiteten Flügeln war er breiter als ein Auto lang ist.','Er hatte keine Zähne und fing Fische.']},
+{id:'archaeo',name:'Archaeopteryx',say:'Ar-chä-op-te-ryx',wiki:'Archaeopteryx',era:'Jura',from:151,to:149,len:0.5,lenTxt:'etwa 50 cm lang',wt:'etwa 1 Kilogramm',food:'Fleisch',dino:1,c:'#6a7a3a',short:'Der Urvogel aus Bayern',facts:['Er gilt als Urvogel: ein gefiederter Dinosaurier, fast schon ein Vogel.','Er hatte Federn, aber auch Zähne und Krallen an den Flügeln.','Seine Versteinerungen wurden in Bayern gefunden.']},
+{id:'allo',name:'Allosaurus',say:'Al-lo-sau-rus',wiki:'Allosaurus',era:'Jura',from:155,to:145,len:9,lenTxt:'bis 9 m lang',wt:'etwa 2 Tonnen',food:'Fleisch',dino:1,c:'#8a4a3a',short:'Der Jäger der Jurazeit',facts:['Er war ein großer Jäger, viele Millionen Jahre vor dem T. rex.','Über den Augen hatte er kleine Hörner.','An jeder Hand hatte er drei Finger mit scharfen Krallen.']},
+{id:'iguano',name:'Iguanodon',say:'I-gu-a-no-don',wiki:'Iguanodon',era:'Kreide',from:126,to:122,len:10,lenTxt:'etwa 10 m lang',wt:'etwa 3 Tonnen',food:'Pflanzen',dino:1,c:'#4f7a3a',short:'Der mit dem Daumenstachel',facts:['Er war einer der ersten Dinosaurier, die einen Namen bekamen.','An den Daumen hatte er spitze Stacheln.','Er konnte auf zwei oder auf vier Beinen laufen.']},
+{id:'plateo',name:'Plateosaurus',say:'Pla-te-o-sau-rus',wiki:'Plateosaurus',era:'Trias',from:214,to:204,len:8,lenTxt:'bis 8 m lang',wt:'bis 4 Tonnen',food:'Pflanzen',dino:1,c:'#8a6a3a',short:'Der Dino aus Deutschland',facts:['Er lebte schon in der Trias, vor über 200 Millionen Jahren.','In Deutschland wurden viele Skelette gefunden, zum Beispiel in Trossingen.','Er hatte einen langen Hals und fraß Pflanzen.']},
+{id:'compso',name:'Compsognathus',say:'Komp-so-gna-tus',wiki:'Compsognathus',era:'Jura',from:151,to:149,len:1,lenTxt:'etwa 1 m lang',wt:'etwa 3 Kilogramm',food:'Fleisch',dino:1,c:'#7a6a4a',short:'Der Winzling',facts:['Er war nur etwa so groß wie ein Huhn.','Er war flink und jagte kleine Eidechsen.','Ein Skelett wurde in Bayern gefunden.']},
+{id:'pachy',name:'Pachycephalosaurus',say:'Pa-chy-ze-fa-lo-sau-rus',wiki:'Pachycephalosaurus',era:'Kreide',from:70,to:66,len:4.5,lenTxt:'etwa 4,5 m lang',wt:'etwa 400 Kilogramm',food:'Pflanzen',dino:1,c:'#6a4a7a',short:'Der Dickkopf',facts:['Sein Schädeldach war bis zu 25 Zentimeter dick.','Sein Name bedeutet „Dickkopf-Echse“.','Vielleicht stießen sie mit den Köpfen zusammen, wie Ziegenböcke.']},
+{id:'mosa',name:'Mosasaurus',say:'Mo-sa-sau-rus',wiki:'Mosasaurus',era:'Kreide',from:82,to:66,len:15,lenTxt:'bis 15 m lang',wt:'etwa 10 Tonnen',food:'Fleisch',dino:0,c:'#2a4f7a',short:'Der Riese der Meere',facts:['Er war kein Dinosaurier, sondern ein riesiges Meeresreptil.','Er schwamm mit vier Flossen durch die Meere.','Sein Name kommt vom Fluss Maas, wo er zuerst gefunden wurde.']},
+{id:'argentino',name:'Argentinosaurus',say:'Ar-gen-ti-no-sau-rus',wiki:'Argentinosaurus',era:'Kreide',from:96,to:94,len:35,lenTxt:'30 bis 35 m lang',wt:'etwa 70 Tonnen',food:'Pflanzen',dino:1,c:'#5a6a4a',short:'Einer der größten aller Zeiten',facts:['Er war eines der größten Tiere, die je an Land lebten.','Er war fast so lang wie drei Busse hintereinander.','Er wurde in Argentinien gefunden, daher sein Name.']}
+];
+const ERAS=[
+{n:'Trias',yrs:'vor 252 bis 201 Millionen Jahren',len:51,c:'#a0522d',t:'Die ersten Dinosaurier tauchen auf. Alle Kontinente hängen noch zusammen, es ist heiß und trocken.'},
+{n:'Jura',yrs:'vor 201 bis 145 Millionen Jahren',len:56,c:'#3f6e5a',t:'Die Zeit der Riesen mit langem Hals. Es wird feuchter, überall wachsen Farne und Nadelbäume. Die ersten Vögel erscheinen.'},
+{n:'Kreide',yrs:'vor 145 bis 66 Millionen Jahren',len:79,c:'#2f5f7a',t:'Die ersten Blumen blühen. T. rex, Triceratops und viele andere leben jetzt. Am Ende schlägt ein Asteroid ein.'}
+];
+const FOODTXT={Fleisch:'Fleischfresser',Pflanzen:'Pflanzenfresser',Fisch:'Fischfresser'};
+const byId=Object.fromEntries(DINOS.map(d=>[d.id,d]));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- Bild-Speicher (IndexedDB) ---------- */
+let dbP=null;
+function openDB(){
+  if(!dbP)dbP=new Promise((res,rej)=>{
+    try{const r=indexedDB.open('dino-entdecker',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('img');
+      r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e)}
+  });
+  return dbP;
+}
+function dbReq(mode,fn){
+  return openDB().then(db=>new Promise((res,rej)=>{
+    const st=db.transaction('img',mode).objectStore('img');const r=fn(st);
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  }));
+}
+const dbGet=k=>dbReq('readonly',s=>s.get(k));
+const dbPut=(k,v)=>dbReq('readwrite',s=>s.put(v,k));
+const dbKeys=()=>dbReq('readonly',s=>s.getAllKeys());
+const dbClear=()=>dbReq('readwrite',s=>s.clear());
+
+const urls={},credits={},pending={};
+async function lookup(title){
+  for(const lang of ['en','de']){
+    try{
+      const u=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=640&titles=${encodeURIComponent(title)}`;
+      const j=await (await fetch(u)).json();
+      const p=j.query&&j.query.pages&&j.query.pages[0];
+      if(p&&p.thumbnail&&p.thumbnail.source)return{src:p.thumbnail.source,file:p.pageimage||'',wiki:`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title||title)}`};
+    }catch(e){}
+  }
+  return null;
+}
+function imgFor(id){
+  if(urls[id])return Promise.resolve(urls[id]);
+  if(pending[id])return pending[id];
+  const d=byId[id];
+  pending[id]=(async()=>{
+    try{const rec=await dbGet(id);
+      if(rec&&rec.blob){urls[id]=URL.createObjectURL(rec.blob);credits[id]=rec;return urls[id];}
+    }catch(e){}
+    if(!navigator.onLine)return null;
+    const info=await lookup(d.wiki);
+    if(!info)return null;
+    try{
+      const r=await fetch(info.src);if(!r.ok)throw 0;
+      const blob=await r.blob();
+      const rec={blob,file:info.file,wiki:info.wiki,at:Date.now()};
+      try{await dbPut(id,rec)}catch(e){}
+      urls[id]=URL.createObjectURL(blob);credits[id]=rec;updateStore();
+      return urls[id];
+    }catch(e){
+      credits[id]={file:info.file,wiki:info.wiki};
+      return info.src;
+    }
+  })().finally(()=>{delete pending[id]});
+  return pending[id];
+}
+function hydrate(root){
+  root.querySelectorAll('img[data-img]').forEach(img=>{
+    const id=img.dataset.img;
+    imgFor(id).then(u=>{if(!u)return;img.onload=()=>img.classList.add('on');img.src=u;if(img.complete&&img.naturalWidth)img.classList.add('on')});
+  });
+}
+const picHTML=(d,cls='')=>`<div class="pic ${cls}" style="--c:${d.c}"><img data-img="${d.id}" alt="${esc(d.name)}"></div>`;
+
+async function updateStore(){
+  let n=0;try{n=(await dbKeys()).length}catch(e){}
+  $('#storeTxt').innerHTML=`<b>${n} von ${DINOS.length}</b> Bildern sind auf diesem Gerät gespeichert${n===DINOS.length?' und funktionieren auch offline.':'.'}`;
+  $('#loadAll').style.display=n===DINOS.length?'none':'';
+}
+$('#loadAll').addEventListener('click',async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent='Lade …';
+  for(const d of DINOS){await imgFor(d.id)}
+  b.disabled=false;b.textContent='Alle Bilder speichern';updateStore();
+  document.querySelectorAll('img[data-img]:not(.on)').forEach(i=>hydrate(i.parentNode));
+});
+$('#clearBtn').addEventListener('click',async()=>{
+  try{await dbClear()}catch(e){}
+  for(const k in urls){URL.revokeObjectURL(urls[k]);delete urls[k]}
+  updateStore();
+});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+/* ---------- Vorlesen & Töne ---------- */
+function speak(t){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=.9;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('de'));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
+}
+let actx=null;
+function tone(ok){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const notes=ok?[523,659,784]:[300,220];
+    notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
+      const t=actx.currentTime+i*.12;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);
+      o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.3)});
+  }catch(e){}
+}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cols=['#ff6b2c','#ffe7a3','#3f9a3a','#2b7fd9','#d9442b'];
+  for(let i=0;i<60;i++){const c=document.createElement('i');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.background=pick(cols);c.style.animationDelay=Math.random()*.8+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
+}
+
+/* ---------- Tabs ---------- */
+function show(v){
+  document.querySelectorAll('nav [data-v]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='album')renderAlbum();
+  if(v==='quiz'&&!quiz)startQuiz();
+}
+document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+
+/* ---------- Lexikon ---------- */
+const FILTERS=[['alle','Alle'],['Pflanzen','Pflanzenfresser'],['Fleisch','Fleischfresser'],['Trias','Trias'],['Jura','Jura'],['Kreide','Kreide'],['keinDino','Kein Dino?']];
+let filt='alle';
+function renderLex(){
+  $('#filters').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" class="${k===filt?'on':''}">${l}</button>`).join('');
+  const list=DINOS.filter(d=>filt==='alle'||(filt==='Pflanzen'&&d.food==='Pflanzen')||(filt==='Fleisch'&&d.food!=='Pflanzen')||d.era===filt||(filt==='keinDino'&&!d.dino));
+  $('#lexGrid').innerHTML=list.map(d=>`<button class="card" data-d="${d.id}">${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
+    <span class="tag ${d.food}">${FOODTXT[d.food]}</span><span class="tag era">${d.era}</span>${d.dino?'':'<span class="tag no">kein Dino</span>'}</div></button>`).join('');
+  hydrate($('#lexGrid'));
+}
+$('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderLex()}});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(c)openDino(c.dataset.d)});
+
+/* ---------- Steckbrief ---------- */
+function openDino(id){
+  const d=byId[id];
+  const max=Math.max(d.len,12);
+  const bars=[['Kind','1,2 m',1.2,''],['Schulbus','12 m',12,''],[d.name.split(' ')[0],d.lenTxt.replace(/ (lang|Flügelspannweite)$/,''),d.len,'d']]
+    .map(([n,t,v,c])=>`<div class="bar ${c}"><span>${esc(n)}</span><div style="display:flex;align-items:center;gap:8px"><i style="width:${v/max*100}%"></i><span>${t}</span></div></div>`).join('');
+  $('#panel').innerHTML=`<button class="close" id="closeBtn">Schließen</button>${picHTML(d)}
+  <div class="pbody">
+    <h2>${esc(d.name)}</h2><div class="say">Sprich: ${esc(d.say)}</div>
+    <span class="tag ${d.food}">${FOODTXT[d.food]}</span><span class="tag era">${d.era}: vor ${d.from}${d.to!==d.from?'–'+d.to:''} Mio. Jahren</span>${d.dino?'':'<span class="tag no">kein Dinosaurier</span>'}
+    <div class="row"><button class="btn" id="readBtn">Vorlesen</button></div>
+    <div class="size"><h3>Wie groß war er?</h3>${bars}<p style="margin:8px 0 0">Gewicht: <b>${esc(d.wt)}</b></p></div>
+    <h3 class="facts-h">Schon gewusst?</h3>
+    <ul class="facts">${d.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+    <div class="credit" id="credit"></div>
+  </div>`;
+  $('#sheet').classList.add('on');document.body.style.overflow='hidden';
+  hydrate($('#panel'));
+  imgFor(id).then(()=>{const c=credits[id];if(c&&c.file){
+    $('#credit').innerHTML=`Bildquelle: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.file.replace(/_/g,' '))}</a> (Wikimedia Commons, Urheber &amp; Lizenz dort) · <a href="${esc(c.wiki)}" target="_blank" rel="noopener">Wikipedia-Artikel</a>`}});
+  $('#closeBtn').addEventListener('click',closeSheet);
+  $('#readBtn').addEventListener('click',()=>speak(`${d.name}. ${d.short}. Er war ${d.lenTxt} und wog ${d.wt}. Er war ein ${FOODTXT[d.food]} und lebte in der ${d.era}zeit. ${d.facts.join(' ')}`));
+  $('#closeBtn').focus();
+}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+/* ---------- Album ---------- */
+let album=[];
+try{album=JSON.parse(localStorage.getItem('dino-album')||'[]')}catch(e){}
+function addSticker(id){if(!album.includes(id)){album.push(id);try{localStorage.setItem('dino-album',JSON.stringify(album))}catch(e){}return true}return false}
+function renderAlbum(){
+  const n=album.length;
+  $('#albumTxt').textContent=n===DINOS.length?`Wow! Du hast alle ${n} Sticker gesammelt. Du bist ein echter Dino-Profi!`:`Du hast ${n} von ${DINOS.length} Stickern. Spiele das Quiz, um mehr zu sammeln!`;
+  $('#albumBar').style.width=n/DINOS.length*100+'%';
+  $('#albumGrid').innerHTML=DINOS.map(d=>{const has=album.includes(d.id);
+    return `<div class="stk ${has?'':'locked'}" ${has?`data-d="${d.id}" role="button" tabindex="0"`:''}>${picHTML(d)}<span>${has?esc(d.name):'???'}</span></div>`}).join('');
+  hydrate($('#albumGrid'));
+}
+
+/* ---------- Quiz ---------- */
+let quiz=null;
+function makeQ(){
+  const types=['food','era','dino','size','pic','pic'];
+  for(let tries=0;tries<20;tries++){
+    const t=pick(types);
+    if(t==='pic'){
+      const have=DINOS.filter(d=>urls[d.id]);if(have.length<1)continue;
+      const d=pick(have);const opts=shuffle([d,...shuffle(DINOS.filter(x=>x.id!==d.id)).slice(0,2)]);
+      return{t,q:'Welches Tier ist das?',pics:[d],opts:opts.map(o=>o.name),ans:d.name,sub:d.id,info:`Das ist ${d.name}! ${d.facts[0]}`};
+    }
+    if(t==='food'){const d=pick(DINOS);const a=d.food==='Pflanzen'?'Pflanzen':'Fleisch oder Fisch';
+      return{t,q:`Was hat ${d.name} gefressen?`,pics:[d],opts:['Pflanzen','Fleisch oder Fisch'],ans:a,sub:d.id,info:`${d.name} war ein ${FOODTXT[d.food]}.`}}
+    if(t==='era'){const d=pick(DINOS.filter(x=>x.dino));
+      return{t,q:`In welcher Zeit lebte ${d.name}?`,pics:[d],opts:['Trias','Jura','Kreide'],ans:d.era,sub:d.id,info:`${d.name} lebte in der ${d.era}zeit, vor etwa ${d.from} Millionen Jahren.`}}
+    if(t==='dino'){const d=Math.random()<.45?pick(DINOS.filter(x=>!x.dino)):pick(DINOS.filter(x=>x.dino));
+      return{t,q:`War ${d.name} ein echter Dinosaurier?`,pics:[d],opts:['Ja','Nein'],ans:d.dino?'Ja':'Nein',sub:d.id,info:d.dino?`Ja! ${d.name} war ein Dinosaurier.`:d.facts[0]}}
+    if(t==='size'){const [a,b]=shuffle(DINOS.filter(x=>x.dino));if(Math.max(a.len,b.len)<Math.min(a.len,b.len)*1.4)continue;
+      const w=a.len>b.len?a:b;
+      return{t,q:'Wer war länger?',pics:[a,b],opts:[a.name,b.name],ans:w.name,sub:w.id,info:`${w.name} war ${w.lenTxt}, der andere nur ${(w===a?b:a).lenTxt}.`}}
+  }
+  const d=pick(DINOS);return{t:'food',q:`Was hat ${d.name} gefressen?`,pics:[d],opts:['Pflanzen','Fleisch oder Fisch'],ans:d.food==='Pflanzen'?'Pflanzen':'Fleisch oder Fisch',sub:d.id,info:`${d.name} war ein ${FOODTXT[d.food]}.`};
+}
+function startQuiz(){
+  const qs=[];const seen=new Set();
+  while(qs.length<8){const q=makeQ();if(seen.has(q.q))continue;seen.add(q.q);qs.push(q)}
+  quiz={qs,i:0,score:0,done:false,newSt:[]};renderQ();
+}
+function renderQ(){
+  const box=$('#quizBox');
+  if(quiz.i>=quiz.qs.length){
+    const s=quiz.score;
+    box.innerHTML=`<div class="qtext" style="text-align:center">${s>=7?'Super gemacht!':s>=4?'Gut gemacht!':'Weiter üben!'}</div>
+      <div class="big">${s} / ${quiz.qs.length}</div>
+      <p style="text-align:center">${quiz.newSt.length?`Neue Sticker: <b>${quiz.newSt.map(id=>esc(byId[id].name)).join(', ')}</b>`:'Diesmal keine neuen Sticker. Probier es nochmal!'}</p>
+      <div class="qfoot" style="justify-content:center"><button class="btn" id="again">Nochmal spielen</button><button class="btn soft" id="toAlbum">Zum Album</button></div>`;
+    $('#again').addEventListener('click',startQuiz);$('#toAlbum').addEventListener('click',()=>show('album'));
+    if(s>=5)confetti();
+    return;
+  }
+  const q=quiz.qs[quiz.i];
+  const pics=q.t==='size'?`<div class="qpair">${q.pics.map(d=>`<div>${picHTML(d)}<div style="text-align:center;font-weight:800;margin-top:4px">${esc(d.name)}</div></div>`).join('')}</div>`:
+    q.t==='pic'?picHTML(q.pics[0],'qpic'):'';
+  box.innerHTML=`<div class="qhead"><span>Frage ${quiz.i+1} von ${quiz.qs.length}</span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span></div>
+    <div class="qtext">${esc(q.q)}</div>${pics}
+    <div class="opts">${shuffle(q.opts).map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <div class="fb" id="fb"></div>
+    <div class="qfoot"><button class="btn soft" id="sayQ">Frage vorlesen</button><button class="btn" id="next" style="visibility:hidden">Weiter</button></div>`;
+  hydrate(box);
+  $('#sayQ').addEventListener('click',()=>speak(q.q+' '+q.opts.join(', oder ')));
+  box.querySelector('.opts').addEventListener('click',e=>{
+    const b=e.target.closest('[data-o]');if(!b||quiz.answered)return;quiz.answered=true;
+    const ok=b.dataset.o===q.ans;
+    box.querySelectorAll('.opts button').forEach(x=>{if(x.dataset.o===q.ans)x.classList.add('right')});
+    if(!ok)b.classList.add('wrong');
+    if(ok){quiz.score++;if(addSticker(q.sub))quiz.newSt.push(q.sub)}
+    tone(ok);
+    $('#fb').innerHTML=`<b style="color:${ok?'var(--plant)':'var(--meat)'}">${ok?'Richtig!':'Leider falsch.'}</b> ${esc(q.info)}`;
+    $('#next').style.visibility='visible';$('#next').focus();
+  });
+  $('#next').addEventListener('click',()=>{quiz.i++;quiz.answered=false;renderQ()});
+}
+
+/* ---------- Zeitreise ---------- */
+function renderEras(){
+  $('#eras').innerHTML=ERAS.map(e=>{const ds=DINOS.filter(d=>d.era===e.n).sort((a,b)=>b.from-a.from);
+    return `<div class="era" style="background:${e.c}"><h3>${e.n}</h3><div class="yrs">${e.yrs} · dauerte ${e.len} Millionen Jahre</div>
+    <div class="dur"><i style="width:${e.len/79*100}%"></i></div><p>${e.t}</p>
+    <div class="minis">${ds.map(d=>`<button class="mini" data-d="${d.id}">${picHTML(d)}${esc(d.name)}</button>`).join('')}</div></div>`}).join('');
+  hydrate($('#eras'));
+}
+
+/* ---------- Start ---------- */
+$('#heroImg').dataset.img='trex';
+hydrate($('header'));
+renderLex();renderEras();updateStore();
+try{speechSynthesis.getVoices()}catch(e){}
+}
+</script>
+</body>
+</html>
