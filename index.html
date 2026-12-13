@@ -92,8 +92,8 @@ section.view.on{display:block}
 <nav><div class="wrap" role="tablist">
   <button role="tab" data-v="lex" aria-selected="true" data-name="Dino-Lexikon"><span class="ni">🦕</span>Lexikon</button>
   <button role="tab" data-v="quiz" aria-selected="false" data-name="Quiz"><span class="ni">❓</span>Quiz</button>
-  <button role="tab" data-v="memory" aria-selected="false" data-name="Memory"><span class="ni">🃏</span>Memory</button>
   <button role="tab" data-v="album" aria-selected="false" data-name="Sticker-Album"><span class="ni">⭐</span>Album</button>
+  <button role="tab" data-v="memory" aria-selected="false" data-name="Memory"><span class="ni">🃏</span>Memory</button>
 </div></nav>
 
 <style>
@@ -736,7 +736,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.8';
+const APP_VERSION='2026-12-13.9';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
