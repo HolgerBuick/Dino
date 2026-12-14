@@ -62,9 +62,9 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 
 <style>
 nav{position:sticky;top:0;z-index:5;background:var(--sand);padding:10px 0;border-bottom:3px solid var(--sand2)}
-nav .wrap{display:flex;gap:8px;overflow-x:auto}
-nav button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;color:var(--jungle);font-family:Fredoka,sans-serif;font-size:15px;padding:6px 8px;box-shadow:0 3px 0 #d8c78f;min-width:64px}
-nav button .ni{font-size:34px;line-height:1.1}
+nav .wrap{display:flex;gap:clamp(4px,1.5vw,8px)}
+nav button{flex:1 1 0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;color:var(--jungle);font-family:Fredoka,sans-serif;font-size:clamp(11px,3.4vw,15px);padding:6px 2px;box-shadow:0 3px 0 #d8c78f;min-width:0}
+nav button .ni{font-size:clamp(26px,8vw,34px);line-height:1.1}
 nav button[aria-selected=true]{background:var(--jungle);color:#fff;box-shadow:0 3px 0 #0f2a16}
 section.view{display:none;padding:22px 0 60px;min-height:100vh}
 section.view.on{display:block}
@@ -148,6 +148,14 @@ section.view.on{display:block}
 .fb b{font-family:Fredoka,sans-serif;font-size:24px}
 .qfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:space-between;align-items:center}
 .btn.arrow{font-size:34px;padding:6px 30px;line-height:1}
+.qhead{flex-wrap:nowrap!important}
+.qhead .btn.arrow{margin-left:auto;flex:none;padding:6px 22px}
+.qleft{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;overflow:hidden}
+.qhead .stars{font-size:clamp(13px,4vw,18px);letter-spacing:1px;white-space:nowrap}
+.qhead .dots{gap:4px}.qhead .dots i{width:12px;height:12px}.qhead .dots i.cur{width:17px;height:17px}
+#qmark{flex:none;font-size:36px;margin:0}
+#next.go{animation:nudge 1.1s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(6px) scale(1.06)}}
 .big{font-size:64px;text-align:center;font-family:Fredoka,sans-serif;color:var(--accent);margin:10px 0}
 </style>
 <section class="view" id="v-quiz">
@@ -388,13 +396,18 @@ const spBtn=(t,cls='')=>`<button class="sp ${cls}" data-say="${esc(t)}" aria-lab
 function fillSp(root){root.querySelectorAll('[data-spk]').forEach(el=>{el.outerHTML=spBtn(el.dataset.spk,el.className)})}
 let talkBtn=null;
 function stopTalk(){if(talkBtn){talkBtn.classList.remove('talk');talkBtn=null}}
+let pendingSay=null;
 function speak(t,btn){
+  const ua=navigator.userActivation;
+  if(ua&&!ua.hasBeenActive){pendingSay=[t,btn];return}
+  pendingSay=null;
   stopTalk();
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=.9;
     const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('de'));if(v)u.voice=v;
     if(btn&&btn.classList.contains('sp')){talkBtn=btn;btn.classList.add('talk');u.onend=u.onerror=()=>{if(talkBtn===btn)stopTalk()}}
     speechSynthesis.speak(u)}catch(e){}
 }
+['pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(pendingSay&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)){const [t,b]=pendingSay;speak(t,b)}},true));
 // Jeder Knopf mit data-say liest seinen Text vor (Lautsprecher, Filter, Tabs)
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;
   if(b===talkBtn){try{speechSynthesis.cancel()}catch(x){}stopTalk();return}
@@ -429,7 +442,21 @@ function show(v,say){
   if(v==='quiz'&&!quiz)startQuiz();
   if(v==='memory'&&(!mem||mem.won))renderMemory();
 }
-document.querySelectorAll('nav [data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v,true)));
+function navGo(v){
+  // Nochmal auf Quiz drücken = nächste Frage (bzw. neues Quiz am Ende)
+  if(v==='quiz'&&quiz&&$('#v-quiz').classList.contains('on')){
+    if(quiz.i>=quiz.qs.length-1&&quiz.answered||quiz.i>=quiz.qs.length)startQuiz();
+    else{quiz.i++;quiz.answered=false;renderQ()}
+    scrollTo(0,0);return;
+  }
+  show(v,true);
+}
+// Schon beim Berühren umschalten (pointerdown), nicht erst beim Loslassen
+let navDown=0;
+document.querySelectorAll('nav [data-v]').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{if(e.button>0)return;navDown=Date.now();navGo(b.dataset.v)});
+  b.addEventListener('click',()=>{if(Date.now()-navDown<1000)return;navGo(b.dataset.v)}); // Tastatur
+});
 
 /* ---------- Lexikon ---------- */
 function renderLex(){
@@ -549,11 +576,10 @@ function renderQ(){
   const pics=q.pics.length?picHTML(q.pics[0],'qpic'):'';
   const opts=picQ?shuffle(q.opts).map(o=>`<button data-o="${esc(o.v)}" aria-label="${esc(o.d.name)}">${picHTML(o.d)}<span>${esc(o.d.name)}</span></button>`).join('')
     :q.opts.map(o=>`<div class="opt">${spBtn(o.s||o.l,'sm')}<button data-o="${esc(o.v)}"><span class="oi">${o.i}</span>${esc(o.l)}</button></div>`).join('');
-  box.innerHTML=`<div class="qhead"><span class="dots" aria-label="Frage ${quiz.i+1} von ${quiz.qs.length}">${quiz.qs.map((_,k)=>`<i class="${k<quiz.i?'done':k===quiz.i?'cur':''}"></i>`).join('')}</span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span></div>
+  box.innerHTML=`<div class="qhead"><div class="qleft"><span class="dots" aria-label="Frage ${quiz.i+1} von ${quiz.qs.length}">${quiz.qs.map((_,k)=>`<i class="${k<quiz.i?'done':k===quiz.i?'cur':''}"></i>`).join('')}</span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span></div><span class="fbi" id="qmark"></span><button class="btn arrow" id="next" style="visibility:hidden" aria-label="Weiter">➡️</button></div>
     <div class="withsp">${spBtn(qSpeech(q),'lg')}<div class="qtext">${esc(q.q)}</div></div>${pics}
     <div class="opts ${picQ?'pics':''}">${opts}</div>
-    <div class="fb" id="fb"></div>
-    <div class="qfoot"><span></span><button class="btn arrow" id="next" style="visibility:hidden" aria-label="Weiter">➡️</button></div>`;
+    <div class="fb" id="fb"></div>`;
   hydrate(box);
   speak(qSpeech(q),box.querySelector('.sp.lg'));
   box.querySelector('.opts').addEventListener('click',e=>{
@@ -566,7 +592,10 @@ function renderQ(){
     const fbTxt=(ok?'Richtig! ':'Leider falsch. ')+q.info;
     $('#fb').innerHTML=`<div class="withsp">${spBtn(fbTxt,'sm')}<div><span class="fbi">${ok?'✅':'❌'}</span><b style="color:${ok?'var(--plant)':'var(--meat)'}">${ok?'Richtig!':'Leider falsch.'}</b> ${esc(q.info)}</div></div>`;
     speak(fbTxt,$('#fb .sp'));
-    $('#next').style.visibility='visible';
+    $('#qmark').textContent=ok?'✅':'❌';
+    $('#next').style.visibility='visible';$('#next').classList.add('go');
+    // Weiter-Knopf oben sichtbar machen
+    const top=box.getBoundingClientRect().top;if(top<$('nav').offsetHeight)scrollTo(0,top+scrollY-$('nav').offsetHeight-8);
   });
   $('#next').addEventListener('click',()=>{quiz.i++;quiz.answered=false;renderQ()});
 }
@@ -738,7 +767,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-13.13';
+const APP_VERSION='2026-12-14.1';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
