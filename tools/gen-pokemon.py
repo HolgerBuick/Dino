@@ -5,6 +5,8 @@ import json, subprocess, sys, os
 from concurrent.futures import ThreadPoolExecutor
 
 MAX = int(sys.argv[1]) if len(sys.argv) > 1 else 151
+# Zusätzlich besonders bekannte Pokémon aus späteren Generationen
+EXTRA = [172, 175, 196, 197, 249, 250, 384, 448, 470, 471, 658, 700, 778]  # Pichu, Togepi, Psiana, Nachtara, Lugia, Ho-Oh, Rayquaza, Lucario, Folipurba, Glaziola, Quajutsu, Feelinara, Mimigma
 CACHE = sys.argv[2] if len(sys.argv) > 2 else '/tmp/pokeapi-cache'
 os.makedirs(CACHE, exist_ok=True)
 API = 'https://pokeapi.co/api/v2/'
@@ -31,7 +33,7 @@ def one(n):
             'from': int(frm['url'].rstrip('/').split('/')[-1]) if frm else 0}
 
 with ThreadPoolExecutor(6) as ex:
-    mons = list(ex.map(one, range(1, MAX + 1)))
+    mons = list(ex.map(one, sorted(set(range(1, MAX + 1)) | set(EXTRA))))
 names = {m['n']: m['name'] for m in mons}
 for m in mons:
     m['pre'] = names.get(m['from'], '')

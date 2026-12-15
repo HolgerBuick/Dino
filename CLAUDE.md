@@ -7,6 +7,6 @@
 
 ## Zwei Welten: Dinos und Pokémon
 - Auf der Startseite (🏠) wählt das Kind die Welt (`applyWorld()` in `index.html`). Jede Welt hat eigenes Lexikon, Quiz, Album, goldene Rahmen und Memory/Puzzle; gespeichert in `localStorage` (`dino-album`/`dino-gold` und `poke-album`/`poke-gold`, Welt in `dino-world`). Texte pro Welt stehen in `TEXTS`.
-- Pokémon-Daten (151 Stück, Gen 1) stehen in `pokemon.js`, erzeugt mit `python3 tools/gen-pokemon.py 151` aus der PokeAPI (Pokéwiki sperrt automatische Zugriffe). Nur Fakten, **keine Bilder im Repository**: Die Bilder werden zur Laufzeit vom PokéAPI-Sprites-Projekt (raw.githubusercontent.com) geladen, auf 384 px verkleinert und im Gerät gespeichert. Sie werden erst geladen, wenn sie sichtbar sind.
+- Pokémon-Daten (151 aus Gen 1 plus 13 besonders bekannte spätere, Liste `EXTRA` im Generator) stehen in `pokemon.js`, erzeugt mit `python3 tools/gen-pokemon.py 151` aus der PokeAPI (Pokéwiki sperrt automatische Zugriffe). Nur Fakten, **keine Bilder im Repository**: Die Bilder werden zur Laufzeit vom PokéAPI-Sprites-Projekt (raw.githubusercontent.com) geladen, auf 384 px verkleinert und im Gerät gespeichert. Sie werden erst geladen, wenn sie sichtbar sind.
 - Pokémon und alle Bilder gehören Nintendo/Game Freak/Creatures; das ist ein privates Lern-Projekt. Der Hinweis steht auf der Startseite.
 - Neue Pokémon: Zahl im Aufruf von `gen-pokemon.py` erhöhen und `pokemon.js` neu erzeugen; ggf. `APP_VERSION` und `V` in `sw.js` erhöhen.

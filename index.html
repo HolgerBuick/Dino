@@ -266,6 +266,7 @@ section.view.on{display:block}
 .bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px;font-weight:700;font-size:15px}
 .bar i{display:block;height:22px;border-radius:99px;background:#c9b98a;min-width:6px}
 .bar.d i{background:var(--accent)}
+.bar div>span{white-space:nowrap;flex:none}
 .credit{font-size:13px;color:#5b6b55;margin-top:16px}
 .credit a{color:var(--jungle)}
 .close{position:sticky;top:10px;float:right;margin:10px 10px -64px 0;z-index:2;background:#fff;color:var(--jungle);font-weight:800;font-size:28px;line-height:1;width:58px;height:58px;padding:0;border-radius:50%;box-shadow:0 3px 0 #c9b98a}
@@ -457,7 +458,7 @@ function imgFor(id){
 // Bilder erst laden, wenn sie (fast) auf dem Bildschirm sind – wichtig bei vielen Pokémon
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);loadInto(e.target)}}),{rootMargin:'400px'}):null;
 function loadInto(img){
-  imgFor(img.dataset.img).then(u=>{if(!u)return;img.onload=()=>img.classList.add('on');img.src=u;if(img.complete&&img.naturalWidth)img.classList.add('on')});
+  const id=img.dataset.img;imgFor(id).then(u=>{if(!u||img.dataset.img!==id)return;img.onload=()=>img.classList.add('on');img.src=u;if(img.complete&&img.naturalWidth)img.classList.add('on')});
 }
 function hydrate(root){
   root.querySelectorAll('img[data-img]').forEach(img=>{
@@ -530,7 +531,7 @@ function show(v,say){
   scrollTo(0,0);
   if(v==='album')renderAlbum();
   if(v==='quiz'&&!quiz)startQuiz();
-  if(v==='memory'&&(!mem||mem.won))renderMemory();
+  if(v==='memory'&&(!mem||mem.won||mem.key!==memKey()))renderMemory();
 }
 function navGo(v){
   // Nochmal auf Quiz drücken = nächste Frage (bzw. neues Quiz am Ende)
@@ -600,12 +601,12 @@ function openDino(id){
     <div class="size"><div class="withsp">${spBtn(sizeTxt,'sm')}<h3>📏 Wie groß war er?</h3></div>${bars}<p style="margin:8px 0 0">⚖️ Gewicht: <b>${esc(d.wt)}</b></p></div>
     <h3 class="facts-h">💡 Schon gewusst?</h3>
     <ul class="facts">${d.facts.map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
-    <div class="credit" id="credit"></div>
+    <div class="credit" id="credit" data-id="${d.id}"></div>
   </div>`;
   $('#sheet').classList.add('on');document.body.style.overflow='hidden';
   hydrate($('#panel'));
-  imgFor(id).then(()=>{const c=credits[id];if(c&&c.file){
-    $('#credit').innerHTML=`Bildquelle: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.file.replace(/_/g,' '))}</a> (Wikimedia Commons, Urheber &amp; Lizenz dort) · <a href="${esc(c.wiki)}" target="_blank" rel="noopener">Wikipedia-Artikel</a>`}});
+  imgFor(id).then(()=>{const c=credits[id],cr=$('#credit');if(c&&c.file&&cr&&cr.dataset.id===id){cr.innerHTML=
+`Bildquelle: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.file.replace(/_/g,' '))}</a> (Wikimedia Commons, Urheber &amp; Lizenz dort) · <a href="${esc(c.wiki)}" target="_blank" rel="noopener">Wikipedia-Artikel</a>`}});
   $('#closeBtn').addEventListener('click',closeSheet);
   speak(d.name+'. '+d.short,$('#panel .sp'));
   $('#closeBtn').focus();
@@ -693,7 +694,7 @@ function makeQ(){
 }
 function startQuiz(){
   const qs=[];const seen=new Set();
-  while(qs.length<8){const q=makeQ();if(seen.has(q.q))continue;seen.add(q.q);qs.push(q)}
+  for(let tries=0;qs.length<8&&tries<200;tries++){const q=makeQ();if(seen.has(q.q)&&tries<150)continue;seen.add(q.q);qs.push(q)}
   quiz={qs,i:0,score:0,done:false,newSt:[]};renderQ();
 }
 const qSpeech=q=>q.opts[0].d?q.q:q.q+' '+q.opts.map(o=>o.s||o.l).join(', oder ')+'?';
@@ -749,6 +750,7 @@ function renderQ(){
 /* ---------- Memory ---------- */
 let mem=null;
 const MEM_MAX=12; // höchstens 12 Paare = 4 x 6 Karten
+const memKey=()=>album.filter(id=>gold.includes(id)).sort().join();
 function renderMemory(){
   const box=$('#memBox');const have=album.filter(id=>byId[id]&&gold.includes(id)); // nur gepuzzelte Dinos
   if(have.length<2){
@@ -760,7 +762,7 @@ function renderMemory(){
   }
   // Alle freigeschalteten (gepuzzelten) Dinos spielen mit, höchstens 12 Paare
   const ids=shuffle(have).slice(0,MEM_MAX);const pairs=ids.length;
-  mem={cards:shuffle([...ids,...ids]),open:[],found:0,lock:false,won:false};
+  mem={cards:shuffle([...ids,...ids]),open:[],found:0,lock:false,won:false,key:memKey()};
   const cols=pairs<=2?2:pairs===3?3:4,rows=Math.ceil(pairs*2/cols);
   box.innerHTML=`<div class="memgrid" style="--cols:${cols};--rows:${rows}">${mem.cards.map((id,i)=>`<button class="mcard" data-mc="${i}" aria-label="Karte ${i+1}"><div class="in"><div class="bk">${T.back}</div><div class="fr">${picHTML(byId[id])}</div></div></button>`).join('')}</div><div id="memMsg"></div>`;
   hydrate(box);
@@ -779,8 +781,8 @@ $('#memBox').addEventListener('click',e=>{
       speak(t,$('#memMsg .sp'));confetti();
     }else speak(byId[ia].name);
   }else{
-    mem.lock=true;
-    setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');mem.open=[];mem.lock=false},1100);
+    const m=mem;m.lock=true;
+    setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');m.open=[];m.lock=false},1100);
   }
 });
 
@@ -911,7 +913,7 @@ $('#installBtn').addEventListener('click',async()=>{
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-15.1';
+const APP_VERSION='2026-12-15.2';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
