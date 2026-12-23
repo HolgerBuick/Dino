@@ -35,6 +35,21 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 .store{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;font-size:15px}
 .store b{color:var(--sand2)}
 .lic{font-size:13px!important;opacity:.75!important;margin:14px 0 0}
+.play{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
+.tile{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:84px;color:#fff;font-family:Fredoka,sans-serif;font-size:clamp(20px,5.5vw,26px);text-align:left;touch-action:manipulation;border:3px solid rgba(255,255,255,.35)}
+.tile .ti{font-size:clamp(36px,10vw,46px);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.tile .ti .pball{width:1em;height:1em}
+.tile small{display:block;font-size:.7em;opacity:.9}
+.tile:active{transform:translateY(3px)}
+.tl1{background:#3f9a3a;box-shadow:0 5px 0 #276b24}.tl2{background:#2b7fd9;box-shadow:0 5px 0 #1b5aa0}
+.tl3{background:#e8a600;box-shadow:0 5px 0 #a87800}.tl4{background:#9b4fc9;box-shadow:0 5px 0 #6c3290}
+.parents{margin-top:18px;background:rgba(0,0,0,.18);border-radius:16px;padding:6px 14px}
+.parents summary{cursor:pointer;font-weight:800;padding:6px 0;min-height:36px;opacity:.9}
+.parents[open]{padding-bottom:14px}
+.cnt{display:inline-block;font-family:Fredoka,sans-serif;font-size:30px;color:var(--jungle)}
+@media(max-width:720px){.hero .pic{aspect-ratio:16/10}}
+@media(max-width:560px){#lexGrid{grid-template-columns:1fr 1fr;gap:12px}#lexGrid .card h3{font-size:17px}#lexGrid .card small{display:none}#lexGrid .card .txt{padding:8px 10px 10px}#lexGrid .card .tag{font-size:11px;padding:1px 7px;margin:4px 4px 0 0}#lexGrid .card .have{font-size:24px}}
+.bar>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn{background:var(--accent);color:#fff;font-weight:800;padding:10px 20px;box-shadow:0 4px 0 var(--accent-dk)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--accent-dk)}
 .btn.soft{background:#fff;color:var(--jungle);box-shadow:0 4px 0 #c9b98a}
@@ -88,6 +103,7 @@ nav button[aria-selected=true]{background:var(--jungle);color:#fff;box-shadow:0 
 section.view{display:none;padding:22px 0 60px;min-height:100vh}
 section.view.on{display:block}
 .view h2{font-size:clamp(28px,5vw,40px);color:var(--jungle);margin-bottom:6px}
+.view>.withsp:first-child{margin-bottom:16px}
 .lead{margin:0 0 16px;font-size:18px}
 </style>
 <nav><div class="wrap" role="tablist">
@@ -105,9 +121,16 @@ section.view.on{display:block}
   <div class="wrap hero">
     <div>
       <h1 id="title">Dino-Entdecker</h1>
+      <span class="net" id="netTxt" hidden data-say="Kein Internet. Nur gespeicherte Bilder sind zu sehen. Deine Sticker sind aber alle noch da.">📶❌ Kein Internet</span>
       <div class="withsp" id="startHead"></div>
+      <div class="play">
+        <button class="tile tl1" data-go="lex"><span class="ti" id="tileLexIco">🦕</span>Lexikon</button>
+        <button class="tile tl2" data-go="quiz"><span class="ti">❓</span>Quiz</button>
+        <button class="tile tl3" data-go="album"><span class="ti">⭐</span><span>Album<small id="tileAlbum"></small></span></button>
+        <button class="tile tl4" data-go="memory"><span class="ti">🃏</span>Memory</button>
+      </div>
+      <details class="parents"><summary>👪 Für Eltern</summary>
       <div class="store">
-        <span class="net" id="netTxt" hidden data-say="Kein Internet. Nur gespeicherte Bilder sind zu sehen. Deine Sticker sind aber alle noch da.">📶❌ Kein Internet</span>
         <span id="storeTxt">Bilder werden geladen …</span>
         <button class="btn soft" id="loadAll"><span class="ico">💾</span>Alle Bilder speichern</button>
       </div>
@@ -117,6 +140,7 @@ section.view.on{display:block}
         <button class="btn soft" id="backupBtn"><span class="ico">🔒</span>Sicherung</button>
       </div>
       <p class="lic" id="lic"></p>
+      </details>
     </div>
     <div class="pic" id="heroPic" style="--c:#8a3a2a"><img id="heroImg" alt="Tyrannosaurus rex"></div>
   </div>
@@ -172,6 +196,8 @@ body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
 .opts.pics{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
 .opts.pics button[data-o]{flex-direction:column;padding:6px;text-align:center;font-size:16px;gap:4px}
 .opts.pics .pic{width:100%;aspect-ratio:4/3;border-radius:14px}
+.opts.pics button[data-o]{min-width:0}.opts.pics button[data-o] span{overflow-wrap:anywhere;hyphens:auto;line-height:1.15}
+@media(max-width:420px){.opts.pics button[data-o]{font-size:14px;padding:4px}}
 .dots{display:flex;gap:6px;align-items:center}
 .dots i{width:14px;height:14px;border-radius:50%;background:var(--sand2)}
 .dots i.done{background:var(--jungle2)}
@@ -259,7 +285,8 @@ body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
 @keyframes shine{60%,100%{background-position:200% 0}}
 .badge{position:absolute;left:-8px;top:-10px;font-size:42px;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .pzbtn{position:absolute;right:4px;top:4px;z-index:2;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:#fff;font-size:24px;box-shadow:0 3px 0 #c9b98a}
-.stk.locked .pic{filter:grayscale(1) brightness(.5)}
+.stk.locked{background:#f6eed8;box-shadow:0 5px 0 #e6d9b2}
+.stk.locked .pic{filter:grayscale(1);opacity:.3}
 .stk.locked .pic img{display:none}
 .stk.locked span{color:#999;font-size:22px}
 .progress{height:22px;background:#fff;border-radius:99px;overflow:hidden;margin:8px 0 20px;border:3px solid var(--sand2)}
@@ -583,6 +610,7 @@ function show(v,say){
   scrollTo(0,0);
   if(v==='album')renderAlbum();
   if(v==='lex')markLex();
+  if(v==='start')updTiles();
   if(v==='quiz'&&!quiz)startQuiz();
   if(v==='memory'&&(!mem||mem.won||mem.key!==memKey()))renderMemory();
 }
@@ -601,6 +629,9 @@ document.querySelectorAll('nav [data-v]').forEach(b=>{
   b.addEventListener('pointerdown',e=>{if(e.button>0)return;navDown=Date.now();navGo(b.dataset.v)});
   b.addEventListener('click',()=>{if(Date.now()-navDown<1000)return;navGo(b.dataset.v)}); // Tastatur
 });
+
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
+function updTiles(){$('#tileAlbum').textContent=`${album.length} / ${ITEMS.length}`;$('#tileLexIco').innerHTML=T.ico}
 
 /* ---------- Lexikon ---------- */
 const typeTag=t=>`<span class="tag" style="background:${TYPE_INFO[t][1]}">${TYPE_INFO[t][0]} ${t}</span>`;
@@ -711,7 +742,7 @@ const newTrophies=(from,to)=>trophySteps().filter(x=>from<x&&to>=x).length;
 function renderAlbum(){
   const n=album.length;
   const at=n===ITEMS.length?T.albumAll(n):T.albumMore(n,ITEMS.length);
-  $('#albumTxt').textContent=at;
+  $('#albumTxt').innerHTML=`<span class="cnt">⭐ ${n} / ${ITEMS.length}</span>`;
   $('#albumSp').innerHTML=spBtn('Sticker-Album. '+at);
   $('#albumBar').style.width=n/ITEMS.length*100+'%';
   renderTrophies(lastAlbumSeen<n?lastAlbumSeen:0);lastAlbumSeen=n;
@@ -828,7 +859,7 @@ function renderQ(){
     :q.opts.map(o=>`<div class="opt">${spBtn(o.s||o.l,'sm')}<button data-o="${esc(o.v)}"><span class="oi">${o.i}</span>${esc(o.l)}</button></div>`).join('');
   box.innerHTML=`<div class="qhead"><div class="qleft"><span class="dots" aria-label="Frage ${quiz.i+1} von ${quiz.qs.length}">${quiz.qs.map((_,k)=>`<i class="${k<quiz.i?'done':k===quiz.i?'cur':''}"></i>`).join('')}</span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span></div><span class="fbi" id="qmark"></span><button class="btn arrow" id="next" style="visibility:hidden" aria-label="Weiter">➡️</button></div>
     <div class="withsp">${spBtn(qSpeech(q),'lg')}<div class="qtext">${esc(q.q)}</div></div>${pics}
-    <div class="opts ${picQ?'pics':''}">${opts}</div>
+    <div class="opts ${picQ?'pics':''}" ${picQ?`style="grid-template-columns:repeat(${q.opts.length},minmax(0,1fr))"`:''}>${opts}</div>
     <div class="fb" id="fb"></div>`;
   hydrate(box);
   if(q.t==='shadow')shadowOf(q.pics[0]).then(u=>{const im=box.querySelector('#shadowPic img');if(!im||quiz.answered)return;
@@ -1058,7 +1089,7 @@ window.addEventListener('online',showNet);window.addEventListener('offline',show
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-23.2';
+const APP_VERSION='2026-12-23.3';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
@@ -1099,8 +1130,9 @@ function applyWorld(w){
   $('#lic').textContent=T.lic;
   $('#lexIco').innerHTML=T.ico;
   document.querySelector('nav [data-v="lex"]').dataset.name=T.lexH;
-  $('#lexHead').innerHTML=spBtn(T.lexSay)+`<div><h2>${T.lexH}</h2><p class="lead">${T.lexLead}</p></div>`;
-  $('#quizHead').innerHTML=spBtn(T.quizSay)+`<div><h2>${T.quizH}</h2><p class="lead">${T.quizLead}</p></div>`;
+  $('#lexHead').innerHTML=spBtn(T.lexSay)+`<h2>${T.lexH}</h2>`;
+  $('#quizHead').innerHTML=spBtn(T.quizSay)+`<h2>${T.quizH}</h2>`;
+  updTiles();
   $('#memHead').innerHTML=spBtn(T.memSay)+`<h2>${T.memH}</h2>`;
   $('#quizBox').innerHTML='';
   const h=byId[T.hero],hi=$('#heroImg');

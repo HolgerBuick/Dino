@@ -19,3 +19,8 @@
 - Steckbrief hat einen Ruf-Knopf: Dinos brüllen (WebAudio-Synthese in `roar`, Tonhöhe nach Größe), Pokémon spielen ihren Ruf aus dem PokeAPI-cries-Repo (ogg; schlägt das fehl, wird der Name gesagt).
 - Pokémon-Quiz hat die Frage „Wer ist das?“ mit Schattenbild (`shadowOf`: alles außer der Hintergrundfarbe wird dunkel). Geht nur in der Pokémon-Welt, weil die Dino-Fotos keinen einfarbigen Hintergrund haben.
 - Album zeigt Pokale für 5/10/20/… Sticker (`trophySteps`); ein neuer Pokal wird am Quiz-Ende gefeiert.
+
+## Aussehen (Stand Dez. 2026)
+- Startseite: vier große bunte Spiel-Kacheln (`.tile[data-go]`); Bilder speichern, Teilen, Installieren, Sicherung und Lizenz stecken im zugeklappten Bereich „👪 Für Eltern“ (`details.parents`).
+- Überschriften ohne Erklärtext: Erklärt wird über den Lautsprecher. Das Album zeigt groß „⭐ n / gesamt“.
+- CSS-Reihenfolge beachten: Spätere `<style>`-Blöcke überschreiben frühere bei gleicher Spezifität (darum `#lexGrid` in der Handy-Regel).
