@@ -24,3 +24,5 @@
 - Startseite: vier große bunte Spiel-Kacheln (`.tile[data-go]`); Bilder speichern, Teilen, Installieren, Sicherung und Lizenz stecken im zugeklappten Bereich „👪 Für Eltern“ (`details.parents`).
 - Überschriften ohne Erklärtext: Erklärt wird über den Lautsprecher. Das Album zeigt groß „⭐ n / gesamt“.
 - CSS-Reihenfolge beachten: Spätere `<style>`-Blöcke überschreiben frühere bei gleicher Spezifität (darum `#lexGrid` in der Handy-Regel).
+- Quizfrage „Sortieren“ (`sortQ`): drei Tiere vom kleinsten zum größten antippen (Dinos nach Länge, Pokémon nach Größe); höchstens eine pro Quiz, weil gleiche Fragetexte aussortiert werden. Gesprochener Text steht in `q.say`.
+- Puzzle: richtig gelegte Teile leuchten grün und klicken (`tick`); Memory klickt beim Umdrehen.
