@@ -10,3 +10,7 @@
 - Pokémon-Daten (151 aus Gen 1 plus 13 besonders bekannte spätere, Liste `EXTRA` im Generator) stehen in `pokemon.js`, erzeugt mit `python3 tools/gen-pokemon.py 151` aus der PokeAPI (Pokéwiki sperrt automatische Zugriffe). Nur Fakten, **keine Bilder im Repository**: Die Bilder werden zur Laufzeit vom PokéAPI-Sprites-Projekt (raw.githubusercontent.com) geladen, auf 384 px verkleinert und im Gerät gespeichert. Sie werden erst geladen, wenn sie sichtbar sind.
 - Pokémon und alle Bilder gehören Nintendo/Game Freak/Creatures; das ist ein privates Lern-Projekt. Der Hinweis steht auf der Startseite.
 - Neue Pokémon: Zahl im Aufruf von `gen-pokemon.py` erhöhen und `pokemon.js` neu erzeugen; ggf. `APP_VERSION` und `V` in `sw.js` erhöhen.
+
+## Fortschritt schützen
+- Album und Gold stehen in localStorage (`dino-album`, `dino-gold`, `poke-album`, `poke-gold`) und zusätzlich als Kopie unter dem Schlüssel `__progress` in der IndexedDB. Beim Start wird die Kopie zurückgeholt, falls localStorage leer geworden ist.
+- Start → 🔒 Sicherung: Eltern speichern den Fortschritt als JSON-Datei und laden ihn wieder. Laden führt zusammen und löscht nie etwas.

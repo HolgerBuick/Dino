@@ -107,12 +107,14 @@ section.view.on{display:block}
       <h1 id="title">Dino-Entdecker</h1>
       <div class="withsp" id="startHead"></div>
       <div class="store">
+        <span class="net" id="netTxt" hidden data-say="Kein Internet. Nur gespeicherte Bilder sind zu sehen. Deine Sticker sind aber alle noch da.">📶❌ Kein Internet</span>
         <span id="storeTxt">Bilder werden geladen …</span>
         <button class="btn soft" id="loadAll"><span class="ico">💾</span>Alle Bilder speichern</button>
       </div>
       <div class="store">
         <button class="btn" id="shareBtn"><span class="ico">📤</span>Teilen</button>
         <button class="btn" id="installBtn"><span class="ico">📲</span>Als App installieren</button>
+        <button class="btn soft" id="backupBtn"><span class="ico">🔒</span>Sicherung</button>
       </div>
       <p class="lic" id="lic"></p>
     </div>
@@ -167,6 +169,14 @@ section.view.on{display:block}
 .newst .pic{width:84px;height:84px;border-radius:16px}
 .fb{margin-top:14px;font-size:18px;min-height:1.5em}
 .fb b{font-family:Fredoka,sans-serif;font-size:24px}
+.newstk{display:inline-flex;align-items:center;gap:10px;margin-top:10px;background:var(--sand2);border-radius:18px;padding:6px 14px 6px 6px;font-family:Fredoka,sans-serif;font-size:22px;color:var(--jungle);animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.newstk .pic{width:64px;height:64px;border-radius:12px}
+@keyframes pop{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.card{position:relative}
+.card .have{position:absolute;top:6px;right:8px;z-index:1;font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));pointer-events:none}
+.net{background:rgba(0,0,0,.25);border-radius:12px;padding:4px 10px;font-weight:800}
+.net[hidden]{display:none}
+.bkrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
 .qfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:space-between;align-items:center}
 .btn.arrow{font-size:34px;padding:6px 30px;line-height:1}
 .qhead{flex-wrap:nowrap!important}
@@ -530,6 +540,7 @@ function show(v,say){
   $('#v-start').hidden=v!=='start'; // Startseite ist ein eigener Menüpunkt
   scrollTo(0,0);
   if(v==='album')renderAlbum();
+  if(v==='lex')markLex();
   if(v==='quiz'&&!quiz)startQuiz();
   if(v==='memory'&&(!mem||mem.won||mem.key!==memKey()))renderMemory();
 }
@@ -554,11 +565,13 @@ const typeTag=t=>`<span class="tag" style="background:${TYPE_INFO[t][1]}">${TYPE
 function renderLex(){
   const list=ITEMS;
   $('#lexGrid').innerHTML=list.map(d=>d.kind==='poke'
-    ?`<button class="card" data-d="${d.id}">${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3>${d.types.map(typeTag).join('')}</div></button>`
-    :`<button class="card" data-d="${d.id}">${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
+    ?`<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3>${d.types.map(typeTag).join('')}</div></button>`
+    :`<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
     <span class="tag ${d.food}">${FOODICO[d.food]} ${FOODTXT[d.food]}</span><span class="tag era">${ERAICO[d.era]} ${d.era}</span>${d.dino?'':'<span class="tag no">🤔 kein Dino</span>'}</div></button>`).join('');
-  hydrate($('#lexGrid'));
+  hydrate($('#lexGrid'));markLex();
 }
+// Im Lexikon sieht man, was schon gesammelt (⭐) oder gepuzzelt (🏅) ist
+function markLex(){document.querySelectorAll('#lexGrid .card').forEach(c=>{const id=c.dataset.d;c.firstChild.textContent=gold.includes(id)?'🏅':album.includes(id)?'⭐':''})}
 document.addEventListener('click',e=>{
   const z=e.target.closest('[data-pz]');if(z){closeSheet();goPuzzle(z.dataset.pz);return}
   const c=e.target.closest('[data-d]');if(c)openDino(c.dataset.d)});
@@ -622,8 +635,26 @@ function loadProgress(){
   try{album=JSON.parse(localStorage.getItem(KEYS[world][0])||'[]')}catch(e){album=[]}
   try{gold=JSON.parse(localStorage.getItem(KEYS[world][1])||'[]')}catch(e){gold=[]}
 }
-function addGold(id){if(!gold.includes(id)){gold.push(id);try{localStorage.setItem(KEYS[world][1],JSON.stringify(gold))}catch(e){}return true}return false}
-function addSticker(id){if(!album.includes(id)){album.push(id);try{localStorage.setItem(KEYS[world][0],JSON.stringify(album))}catch(e){}return true}return false}
+function addGold(id){if(!gold.includes(id)){gold.push(id);try{localStorage.setItem(KEYS[world][1],JSON.stringify(gold))}catch(e){}backupProgress();return true}return false}
+function addSticker(id){if(!album.includes(id)){album.push(id);try{localStorage.setItem(KEYS[world][0],JSON.stringify(album))}catch(e){}backupProgress();return true}return false}
+/* Fortschritt schützen: zweite Kopie in der Bild-Datenbank, dazu eine Sicherungsdatei für Eltern.
+   Zusammenführen nimmt nie etwas weg, es kommen nur Sticker dazu. */
+const readLS=k=>{try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+function progSnapshot(){const o={app:'dino-entdecker',v:1,at:new Date().toISOString()};for(const w in KEYS)o[w]={album:readLS(KEYS[w][0]),gold:readLS(KEYS[w][1])};return o}
+function backupProgress(){dbPut('__progress',progSnapshot()).catch(()=>{})}
+function mergeProgress(o){
+  let added=0;if(!o||typeof o!=='object')return -1;
+  for(const w in KEYS){const src=o[w];if(!src)continue;
+    [0,1].forEach(i=>{const k=KEYS[w][i],cur=readLS(k),inc=Array.isArray(src[i?'gold':'album'])?src[i?'gold':'album']:[];
+      const m=[...cur];inc.forEach(id=>{if(typeof id==='string'&&byId[id]&&!m.includes(id)){m.push(id);if(!i)added++}});
+      if(m.length!==cur.length)try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}});
+  }
+  loadProgress();return added;
+}
+function refreshProgressViews(){
+  if($('#v-album').classList.contains('on'))renderAlbum();
+  markLex();mem=null;if($('#v-memory').classList.contains('on'))renderMemory();
+}
 function renderAlbum(){
   const n=album.length;
   const at=n===ITEMS.length?T.albumAll(n):T.albumMore(n,ITEMS.length);
@@ -732,10 +763,13 @@ function renderQ(){
     const ok=b.dataset.o===q.ans;
     box.querySelectorAll('.opts [data-o]').forEach(x=>{if(x.dataset.o===q.ans)x.classList.add('right')});
     if(!ok)b.classList.add('wrong');
-    if(ok){quiz.score++;if(addSticker(q.sub))quiz.newSt.push(q.sub)}
+    let isNew=false;
+    if(ok){quiz.score++;if(addSticker(q.sub)){quiz.newSt.push(q.sub);isNew=true}}
     tone(ok);
-    const fbTxt=(ok?'Richtig! ':'Leider falsch. ')+q.info;
-    $('#fb').innerHTML=`<div class="withsp">${spBtn(fbTxt,'sm')}<div><span class="fbi">${ok?'✅':'❌'}</span><b style="color:${ok?'var(--plant)':'var(--meat)'}">${ok?'Richtig!':'Leider falsch.'}</b> ${esc(q.info)}</div></div>`;
+    box.querySelector('.qhead .stars').textContent='★'.repeat(quiz.score)+'☆'.repeat(quiz.qs.length-quiz.score);
+    const fbTxt=(ok?'Richtig! ':'Leider falsch. ')+q.info+(isNew?' Juhu, ein neuer Sticker für dein Album!':'');
+    $('#fb').innerHTML=`<div class="withsp">${spBtn(fbTxt,'sm')}<div><span class="fbi">${ok?'✅':'❌'}</span><b style="color:${ok?'var(--plant)':'var(--meat)'}">${ok?'Richtig!':'Leider falsch.'}</b> ${esc(q.info)}</div></div>${isNew?`<div class="newstk">${picHTML(byId[q.sub])}⭐ Neu im Album!</div>`:''}`;
+    if(isNew)hydrate($('#fb'));
     speak(fbTxt,$('#fb .sp'));
     $('#qmark').textContent=ok?'✅':'❌';
     $('#next').style.visibility='visible';$('#next').classList.add('go');
@@ -911,9 +945,43 @@ $('#installBtn').addEventListener('click',async()=>{
     <p>Danach startet die App mit eigenem Symbol und funktioniert auch offline, sobald die Bilder gespeichert sind.</p>`);
 });
 
+/* ---------- Sicherung für Eltern ---------- */
+function backupFile(){
+  const d=new Date().toISOString().slice(0,10);
+  return new File([JSON.stringify(progSnapshot(),null,1)],`dino-entdecker-sicherung-${d}.json`,{type:'application/json'});
+}
+$('#backupBtn').addEventListener('click',()=>{
+  const n=w=>readLS(KEYS[w][0]).length,g=w=>readLS(KEYS[w][1]).length;
+  openDlg(`<h2>🔒 Sicherung</h2>
+    <p>Für Eltern: Hier lässt sich der Fortschritt als Datei sichern, zum Beispiel bevor der Browser-Speicher gelöscht wird oder für ein anderes Gerät.</p>
+    <p>🦕 Dinos: <b>${n('dino')}</b> Sticker, davon <b>${g('dino')}</b> gold${POKE.length?`<br>${POKEBALL} Pokémon: <b>${n('poke')}</b> Sticker, davon <b>${g('poke')}</b> gold`:''}</p>
+    <div class="bkrow"><button class="btn" id="bkSave"><span class="ico">💾</span>Sicherung speichern</button>
+    <button class="btn soft" id="bkLoad"><span class="ico">📂</span>Sicherung laden</button></div>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <p id="bkMsg" style="text-align:center;font-weight:800;min-height:1.5em"></p>
+    <p style="font-size:14px;opacity:.8">Beim Laden kommen nur Sticker dazu, es wird nichts gelöscht.</p>`);
+  $('#bkSave').addEventListener('click',async()=>{
+    const f=backupFile();
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Dino-Entdecker Sicherung'});$('#bkMsg').textContent='Gesichert ✔';return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('#bkMsg').textContent='Gesichert ✔ (Datei im Download-Ordner)';
+  });
+  $('#bkLoad').addEventListener('click',()=>$('#bkFile').click());
+  $('#bkFile').addEventListener('change',async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    let o=null;try{o=JSON.parse(await f.text())}catch(x){}
+    const added=o&&o.app==='dino-entdecker'?mergeProgress(o):-1;
+    if(added<0){$('#bkMsg').textContent='Das ist keine Sicherung vom Dino-Entdecker.';return}
+    backupProgress();refreshProgressViews();
+    $('#bkMsg').textContent=added?`${added} Sticker wiederhergestellt ✔`:'Alles war schon da ✔';
+  });
+});
+function showNet(){$('#netTxt').hidden=navigator.onLine}
+window.addEventListener('online',showNet);window.addEventListener('offline',showNet);showNet();
+
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-15.2';
+const APP_VERSION='2026-12-23.1';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
@@ -971,6 +1039,7 @@ if(POKE.length){
 fillSp(document);
 let startWorld='dino';try{startWorld=localStorage.getItem('dino-world')||'dino'}catch(e){}
 applyWorld(startWorld);
+dbGet('__progress').then(o=>{if(o&&mergeProgress(o)>0)refreshProgressViews();backupProgress()}).catch(()=>{});
 try{speechSynthesis.getVoices()}catch(e){}
 }
 </script>
