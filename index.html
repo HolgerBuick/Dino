@@ -147,6 +147,19 @@ section.view.on{display:block}
 .stars{color:var(--accent);font-size:22px;letter-spacing:2px}
 .qtext{font-family:Fredoka,sans-serif;font-size:clamp(24px,4.5vw,34px);color:var(--jungle);margin:12px 0}
 .qpic{aspect-ratio:16/10;border-radius:20px;margin-bottom:14px}
+body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
+.qpic.reveal img{animation:reveal .7s ease-out}
+@keyframes reveal{0%{transform:scale(.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+.cry{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;font-size:20px}
+.cry .ci{font-size:30px;line-height:1}
+.cry.on{animation:shake .5s ease-in-out 2}
+@keyframes shake{25%{transform:rotate(-6deg) scale(1.08)}75%{transform:rotate(6deg) scale(1.08)}}
+.trophies{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.trophy{flex:1 1 70px;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:0;background:#fff;color:var(--jungle);padding:6px 4px;box-shadow:0 4px 0 #e3cf93;font-family:Fredoka,sans-serif;font-size:18px}
+.trophy .ti{font-size:38px;line-height:1.1}
+.trophy.locked{background:#eee6cf;color:#9a9078;box-shadow:0 4px 0 #d8cca6}
+.trophy.locked .ti{filter:grayscale(1);opacity:.45}
+.trophy.fresh{animation:pop .8s cubic-bezier(.3,1.6,.5,1)}
 .qpair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .qpair .pic{aspect-ratio:4/3;border-radius:18px}
 .opts{display:grid;gap:12px}
@@ -256,6 +269,7 @@ section.view.on{display:block}
   <div class="withsp"><span id="albumSp"></span><div><h2>Sticker-Album</h2>
   <p class="lead" id="albumTxt"></p></div></div>
   <div class="progress"><i id="albumBar" style="width:0"></i></div>
+  <div class="trophies" id="trophies"></div>
   <div class="album" id="albumGrid"></div>
 </section>
 </main>
@@ -530,6 +544,34 @@ function confetti(){
     document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
 }
 
+/* ---------- Rufe: Dinos brüllen (im Gerät erzeugt), Pokémon rufen ihren Ruf ---------- */
+function roar(d){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+    const t=actx.currentTime,big=Math.min(1,(d.len||1)/25),fly=/Flug/.test(d.lenTxt||'');
+    const base=fly?520:Math.round(150-big*95),dur=fly?.7:1+big*.8;
+    // Rauschen gibt das Fauchen, der tiefe Ton das Grollen
+    const n=actx.createBuffer(1,Math.ceil(actx.sampleRate*dur),actx.sampleRate),ch=n.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+    const src=actx.createBufferSource();src.buffer=n;
+    const bp=actx.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(base*3,t);bp.frequency.linearRampToValueAtTime(base*1.5,t+dur);
+    const o=actx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(base*1.3,t);o.frequency.exponentialRampToValueAtTime(base*.75,t+dur);
+    const lfo=actx.createOscillator(),lg=actx.createGain();lfo.frequency.value=fly?18:9;lg.gain.value=base*.12;lfo.connect(lg).connect(o.frequency);
+    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=base*6;
+    const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.12);g.gain.setValueAtTime(.5,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(bp).connect(g);o.connect(lp).connect(g);g.connect(actx.destination);
+    [src,o,lfo].forEach(x=>{x.start(t);x.stop(t+dur)});
+  }catch(e){}
+}
+let cryAudio=null;
+function playCry(d,btn){
+  try{speechSynthesis.cancel()}catch(e){}stopTalk();
+  if(btn){btn.classList.remove('on');void btn.offsetWidth;btn.classList.add('on')}
+  if(d.kind!=='poke')return roar(d);
+  try{if(cryAudio)cryAudio.pause();cryAudio=new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${d.num}.ogg`);cryAudio.volume=.6;
+    cryAudio.play().catch(()=>speak(d.name+'!'))}catch(e){speak(d.name+'!')}
+}
+const cryBtn=d=>`<button class="btn soft cry" data-cry="${d.id}" aria-label="${d.kind==='poke'?'Ruf':'Brüllen'}"><span class="ci">${d.kind==='poke'?'📣':'🦖'}</span>${d.kind==='poke'?'Ruf':'Brüllen'}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cry]');if(b)playCry(byId[b.dataset.cry],b)});
+
 /* ---------- Tabs ---------- */
 function show(v,say){
   // Tab-Namen vorlesen; beim Quiz-Start liest renderQ gleich die erste Frage vor
@@ -587,7 +629,7 @@ function openPoke(d){
   <div class="pbody">
     <div class="withsp">${spBtn(d.name+'. '+d.short)}<div><h2>${esc(d.name)}</h2><div class="say">Nr. ${d.num}</div></div></div>
     ${d.types.map(typeTag).join('')}
-    <div class="readrow">${spBtn(all,'lg')}<b>Alles vorlesen</b></div>
+    <div class="readrow">${spBtn(all,'lg')}<b>Alles vorlesen</b></div>${cryBtn(d)}
     <div class="size"><div class="withsp">${spBtn(sizeTxt,'sm')}<h3>📏 Wie groß?</h3></div>${bars}<p style="margin:8px 0 0">⚖️ Gewicht: <b>${fmt(d.w)} kg</b></p></div>
     <h3 class="facts-h">💡 Schon gewusst?</h3>
     <ul class="facts">${[...d.facts.slice(0,2),d.typTxt].map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
@@ -610,7 +652,7 @@ function openDino(id){
   <div class="pbody">
     <div class="withsp">${spBtn(d.name+'. '+d.short)}<div><h2>${esc(d.name)}</h2><div class="say">Sprich: ${esc(d.say)}</div></div></div>
     <span class="tag ${d.food}">${FOODICO[d.food]} ${FOODTXT[d.food]}</span><span class="tag era">${ERAICO[d.era]} ${d.era}: vor ${d.from}${d.to!==d.from?'–'+d.to:''} Mio. Jahren</span>${d.dino?'':'<span class="tag no">🤔 kein Dinosaurier</span>'}
-    <div class="readrow">${spBtn(all,'lg')}<b>Alles vorlesen</b></div>
+    <div class="readrow">${spBtn(all,'lg')}<b>Alles vorlesen</b></div>${cryBtn(d)}
     <div class="size"><div class="withsp">${spBtn(sizeTxt,'sm')}<h3>📏 Wie groß war er?</h3></div>${bars}<p style="margin:8px 0 0">⚖️ Gewicht: <b>${esc(d.wt)}</b></p></div>
     <h3 class="facts-h">💡 Schon gewusst?</h3>
     <ul class="facts">${d.facts.map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
@@ -630,8 +672,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* ---------- Album ---------- */
 const KEYS={dino:['dino-album','dino-gold'],poke:['poke-album','poke-gold']};
-let album=[],gold=[];
+let album=[],gold=[],lastAlbumSeen=1e9;
 function loadProgress(){
+  lastAlbumSeen=1e9;
   try{album=JSON.parse(localStorage.getItem(KEYS[world][0])||'[]')}catch(e){album=[]}
   try{gold=JSON.parse(localStorage.getItem(KEYS[world][1])||'[]')}catch(e){gold=[]}
 }
@@ -655,12 +698,23 @@ function refreshProgressViews(){
   if($('#v-album').classList.contains('on'))renderAlbum();
   markLex();mem=null;if($('#v-memory').classList.contains('on'))renderMemory();
 }
+// Pokale für gesammelte Sticker
+function trophySteps(){const t=ITEMS.length;return(t>60?[5,10,25,50,100]:[5,10,20]).filter(x=>x<t).concat([t])}
+const TROPHY_ICO=['🥉','🥈','🥇','🏆','💎','👑'];
+function renderTrophies(fresh){
+  const st=trophySteps(),n=album.length;
+  $('#trophies').innerHTML=st.map((x,i)=>{const ico=i===st.length-1?'👑':TROPHY_ICO[i];const got=n>=x;
+    const say=got?`Pokal für ${x} Sticker. Geschafft!`:`Pokal für ${x} Sticker. Dir fehlen noch ${x-n===1?'einer':x-n}.`;
+    return`<button class="trophy ${got?'':'locked'} ${got&&fresh&&fresh<x?'fresh':''}" data-say="${say}" aria-label="${say}"><span class="ti">${ico}</span>${x}</button>`}).join('');
+}
+const newTrophies=(from,to)=>trophySteps().filter(x=>from<x&&to>=x).length;
 function renderAlbum(){
   const n=album.length;
   const at=n===ITEMS.length?T.albumAll(n):T.albumMore(n,ITEMS.length);
   $('#albumTxt').textContent=at;
   $('#albumSp').innerHTML=spBtn('Sticker-Album. '+at);
   $('#albumBar').style.width=n/ITEMS.length*100+'%';
+  renderTrophies(lastAlbumSeen<n?lastAlbumSeen:0);lastAlbumSeen=n;
   $('#albumGrid').innerHTML=ITEMS.map(d=>{const has=album.includes(d.id);
     const g=gold.includes(d.id);
     return `<div class="stk ${has?'':'locked'} ${g?'gold':''}" ${has?`data-d="${d.id}" role="button" tabindex="0"`:''}>${g?'<span class="badge" aria-label="Gold">🏅</span>':''}${has?`<button class="pzbtn" data-pz="${d.id}" aria-label="${esc(d.name)} puzzeln">🧩</button>`:''}${picHTML(d)}<span>${has?esc(d.name):'❓'}</span></div>`}).join('');
@@ -678,10 +732,28 @@ function pickD(list){const miss=list.filter(d=>!album.includes(d.id));return mis
 const foodQ=d=>({t:'food',q:`Was hat ${d.name} gefressen?`,pics:[d],opts:O_FOOD,ans:d.food==='Pflanzen'?'Pflanzen':'Fleisch',sub:d.id,info:`${d.name} war ein ${FOODTXT[d.food]}.`});
 const okImg=d=>urls[d.id]||navigator.onLine;
 const typeOpt=t=>({v:t,l:t,i:TYPE_INFO[t][0],s:'Typ '+t});
+// Schatten aus dem gespeicherten Bild: alles, was nicht Hintergrundfarbe ist, wird dunkel
+const shadows={};
+async function shadowOf(d){
+  if(shadows[d.id])return shadows[d.id];
+  const u=await imgFor(d.id);if(!u)return null;
+  const im=await new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});if(!im)return null;
+  try{const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(im,0,0);
+    const D=g.getImageData(0,0,W,H),p=D.data,c=d.c.match(/\w\w/g).map(h=>parseInt(h,16));
+    for(let i=0;i<p.length;i+=4){const bg=p[i+3]<60||Math.abs(p[i]-c[0])+Math.abs(p[i+1]-c[1])+Math.abs(p[i+2]-c[2])<60;
+      if(bg){p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2]}else{p[i]=38;p[i+1]=40;p[i+2]=62}p[i+3]=255}
+    g.putImageData(D,0,0);return shadows[d.id]=cv.toDataURL('image/png');
+  }catch(e){return null}
+}
 function makeQPoke(){
   const L=ITEMS;
   for(let tries=0;tries<40;tries++){
-    const t=pick(['pic','pic','type','type','size','weight']);
+    const t=pick(['pic','pic','type','type','size','weight','shadow','shadow']);
+    if(t==='shadow'){
+      const d=pickD(L.filter(okImg));if(!d)continue;
+      const opts=shuffle([d,...shuffle(L.filter(x=>x!==d)).slice(0,2)]);
+      return{t,q:'Wer ist das? Schau dir den Schatten an!',pics:[d],opts:opts.map(o=>({v:o.id,l:o.name,i:TYPE_INFO[o.types[0]][0],s:o.name})),ans:d.id,sub:d.id,info:`Das ist ${d.name}!`};
+    }
     if(t==='pic'){
       const have=L.filter(okImg);if(have.length<3)continue;
       const d=pickD(have);const opts=[d,...shuffle(have.filter(x=>x!==d)).slice(0,2)];
@@ -726,7 +798,7 @@ function makeQ(){
 function startQuiz(){
   const qs=[];const seen=new Set();
   for(let tries=0;qs.length<8&&tries<200;tries++){const q=makeQ();if(seen.has(q.q)&&tries<150)continue;seen.add(q.q);qs.push(q)}
-  quiz={qs,i:0,score:0,done:false,newSt:[]};renderQ();
+  quiz={qs,i:0,score:0,done:false,newSt:[],startN:album.length};renderQ();
 }
 const qSpeech=q=>q.opts[0].d?q.q:q.q+' '+q.opts.map(o=>o.s||o.l).join(', oder ')+'?';
 function renderQ(){
@@ -734,10 +806,12 @@ function renderQ(){
   if(quiz.i>=quiz.qs.length){
     const s=quiz.score,n=quiz.qs.length;
     const head=s>=7?'Super gemacht!':s>=4?'Gut gemacht!':'Weiter üben!';
-    const said=`${head} Du hast ${s} von ${n} Fragen richtig. `+(quiz.newSt.length?`Du hast ${quiz.newSt.length===1?'einen neuen Sticker':quiz.newSt.length+' neue Sticker'} bekommen: ${quiz.newSt.map(id=>byId[id].name).join(', ')}.`:'Diesmal keine neuen Sticker. Probier es nochmal!');
+    const nt=newTrophies(quiz.startN,album.length);
+    const said=`${head} Du hast ${s} von ${n} Fragen richtig. `+(nt?'Und du hast einen neuen Pokal gewonnen! Schau ins Album! ':'')+(quiz.newSt.length?`Du hast ${quiz.newSt.length===1?'einen neuen Sticker':quiz.newSt.length+' neue Sticker'} bekommen: ${quiz.newSt.map(id=>byId[id].name).join(', ')}.`:'Diesmal keine neuen Sticker. Probier es nochmal!');
     box.innerHTML=`<div class="endico">${s>=7?'🏆':s>=4?'😊':'💪'}</div>
       <div class="withsp" style="justify-content:center">${spBtn(said)}<div class="qtext">${head}</div></div>
       <div class="big"><span class="stars" style="font-size:30px">${'★'.repeat(s)}${'☆'.repeat(n-s)}</span><br>${s} / ${n}</div>
+      ${nt?'<div class="endico" style="font-size:56px">🏆 Neuer Pokal!</div>':''}
       ${quiz.newSt.length?`<div class="newst">${quiz.newSt.map(id=>picHTML(byId[id])).join('')}</div>`:''}
       <div class="qfoot" style="justify-content:center"><button class="btn" id="again"><span class="ico">🔄</span>Nochmal</button><button class="btn soft" id="toAlbum"><span class="ico">⭐</span>Album</button></div>`;
     hydrate(box);
@@ -749,7 +823,7 @@ function renderQ(){
   }
   const q=quiz.qs[quiz.i];
   const picQ=!!q.opts[0].d;
-  const pics=q.pics.length?picHTML(q.pics[0],'qpic'):'';
+  const pics=q.t==='shadow'?`<div class="pic qpic" id="shadowPic" style="--c:${q.pics[0].c}"><img alt="Schatten"></div>`:q.pics.length?picHTML(q.pics[0],'qpic'):'';
   const opts=picQ?shuffle(q.opts).map(o=>`<button data-o="${esc(o.v)}" aria-label="${esc(o.d.name)}">${picHTML(o.d)}<span>${esc(o.d.name)}</span></button>`).join('')
     :q.opts.map(o=>`<div class="opt">${spBtn(o.s||o.l,'sm')}<button data-o="${esc(o.v)}"><span class="oi">${o.i}</span>${esc(o.l)}</button></div>`).join('');
   box.innerHTML=`<div class="qhead"><div class="qleft"><span class="dots" aria-label="Frage ${quiz.i+1} von ${quiz.qs.length}">${quiz.qs.map((_,k)=>`<i class="${k<quiz.i?'done':k===quiz.i?'cur':''}"></i>`).join('')}</span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span></div><span class="fbi" id="qmark"></span><button class="btn arrow" id="next" style="visibility:hidden" aria-label="Weiter">➡️</button></div>
@@ -757,6 +831,8 @@ function renderQ(){
     <div class="opts ${picQ?'pics':''}">${opts}</div>
     <div class="fb" id="fb"></div>`;
   hydrate(box);
+  if(q.t==='shadow')shadowOf(q.pics[0]).then(u=>{const im=box.querySelector('#shadowPic img');if(!im||quiz.answered)return;
+    if(u){im.src=u;im.classList.add('on')}else imgFor(q.pics[0].id).then(v=>{if(v&&!quiz.answered&&im.isConnected){im.src=v;im.classList.add('on')}})});
   speak(qSpeech(q),box.querySelector('.sp.lg'));
   box.querySelector('.opts').addEventListener('click',e=>{
     const b=e.target.closest('[data-o]');if(!b||quiz.answered)return;quiz.answered=true;
@@ -772,6 +848,7 @@ function renderQ(){
     if(isNew)hydrate($('#fb'));
     speak(fbTxt,$('#fb .sp'));
     $('#qmark').textContent=ok?'✅':'❌';
+    if(q.t==='shadow'){const sp=$('#shadowPic');imgFor(q.ans).then(u=>{if(!u||!sp.isConnected)return;sp.style.filter='';const im=sp.querySelector('img');im.src=u;im.classList.add('on');sp.classList.add('reveal')})}
     $('#next').style.visibility='visible';$('#next').classList.add('go');
     // Weiter-Knopf oben sichtbar machen
     const top=box.getBoundingClientRect().top;if(top<$('nav').offsetHeight)scrollTo(0,top+scrollY-$('nav').offsetHeight-8);
@@ -981,7 +1058,7 @@ window.addEventListener('online',showNet);window.addEventListener('offline',show
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-23.1';
+const APP_VERSION='2026-12-23.2';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
