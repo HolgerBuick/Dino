@@ -184,6 +184,7 @@ body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
 .trophy.locked{background:#eee6cf;color:#9a9078;box-shadow:0 4px 0 #d8cca6}
 .trophy.locked .ti{filter:grayscale(1);opacity:.45}
 .trophy.fresh{animation:pop .8s cubic-bezier(.3,1.6,.5,1)}
+@media(max-width:560px){.trophies{flex-wrap:nowrap;gap:6px}.trophy{flex:1 1 0;min-height:0;padding:4px 2px;font-size:14px}.trophy .ti{font-size:clamp(22px,7vw,32px)}}
 .qpair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .qpair .pic{aspect-ratio:4/3;border-radius:18px}
 .opts{display:grid;gap:12px}
@@ -285,6 +286,7 @@ body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
 
 <style>
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px}
+@media(max-width:560px){.album{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stk{padding:5px;font-size:12px;border-radius:14px}.stk .pic{border-radius:10px}.stk .pzbtn{width:36px;height:36px;min-height:36px;font-size:19px;right:-4px;top:-4px}.badge{font-size:30px;left:-6px;top:-8px}.stk.locked span{font-size:16px}}
 .stk{background:#fff;border-radius:20px;padding:8px;text-align:center;box-shadow:0 5px 0 #e3cf93;font-weight:800;font-size:15px}
 .stk{position:relative}
 .stk .pic{aspect-ratio:1;border-radius:14px;margin-bottom:6px}
@@ -293,6 +295,8 @@ body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
 .stk.gold::after{content:"";position:absolute;inset:0;border-radius:20px;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 45%,transparent 60%) -200% 0/200% 100% no-repeat;animation:shine 3.5s ease-in-out infinite;pointer-events:none}
 @keyframes shine{60%,100%{background-position:200% 0}}
 .badge{position:absolute;left:-8px;top:-10px;font-size:42px;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.hint{animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{0%,100%{transform:scale(1)}50%{transform:scale(1.1);box-shadow:0 0 0 8px rgba(255,214,0,.55)}}
 .pzbtn{position:absolute;right:4px;top:4px;z-index:2;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:#fff;font-size:24px;box-shadow:0 3px 0 #c9b98a}
 .stk.locked{background:#f6eed8;box-shadow:0 5px 0 #e6d9b2}
 .stk.locked .pic{filter:grayscale(1);opacity:.3}
@@ -644,7 +648,11 @@ document.querySelectorAll('nav [data-v]').forEach(b=>{
 });
 
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
-function updTiles(){$('#tileAlbum').textContent=`${album.length} / ${ITEMS.length}`;$('#tileLexIco').innerHTML=T.ico}
+function updTiles(){$('#tileAlbum').textContent=`${album.length} / ${ITEMS.length}`;$('#tileLexIco').innerHTML=T.ico;
+  // Was ist als Nächstes dran? Noch keine Sticker → Quiz, noch nichts gepuzzelt → Album, sonst Memory
+  const next=!album.length?'quiz':gold.length<2?'album':null;
+  document.querySelectorAll('.tile[data-go]').forEach(t=>t.classList.toggle('hint',t.dataset.go===next));
+}
 
 /* ---------- Lexikon ---------- */
 const typeTag=t=>`<span class="tag" style="background:${TYPE_INFO[t][1]}">${TYPE_INFO[t][0]} ${t}</span>`;
@@ -759,10 +767,14 @@ function renderAlbum(){
   $('#albumSp').innerHTML=spBtn('Sticker-Album. '+at);
   $('#albumBar').style.width=n/ITEMS.length*100+'%';
   renderTrophies(lastAlbumSeen<n?lastAlbumSeen:0);lastAlbumSeen=n;
-  $('#albumGrid').innerHTML=ITEMS.map(d=>{const has=album.includes(d.id);
+  // Gesammelte zuerst (goldene ganz vorne), dann die noch fehlenden
+  const rank=d=>gold.includes(d.id)?0:album.includes(d.id)?1:2;
+  $('#albumGrid').innerHTML=ITEMS.slice().sort((a,b)=>rank(a)-rank(b)).map(d=>{const has=album.includes(d.id);
     const g=gold.includes(d.id);
     return `<div class="stk ${has?'':'locked'} ${g?'gold':''}" ${has?`data-d="${d.id}" role="button" tabindex="0"`:''}>${g?'<span class="badge" aria-label="Gold">🏅</span>':''}${has?`<button class="pzbtn" data-pz="${d.id}" aria-label="${esc(d.name)} puzzeln">🧩</button>`:''}${picHTML(d)}<span>${has?esc(d.name):'❓'}</span></div>`}).join('');
   hydrate($('#albumGrid'));
+  // Noch nichts gepuzzelt: das erste Puzzle-Teil zeigt, wo es weitergeht
+  if(!gold.length){const z=$('#albumGrid .pzbtn');if(z)z.classList.add('hint')}
 }
 
 /* ---------- Quiz ---------- */
@@ -847,7 +859,7 @@ function makeQ(){
       return{t,q:`In welcher Zeit lebte ${d.name}?`,pics:[d],opts:O_ERA,ans:d.era,sub:d.id,info:`${d.name} lebte in der ${d.era}zeit, vor etwa ${d.from} Millionen Jahren.`}}
     if(t==='dino'){const d=Math.random()<.45?pickD(DINOS.filter(x=>!x.dino)):pickD(DINOS.filter(x=>x.dino));
       return{t,q:`War ${d.name} ein echter Dinosaurier?`,pics:[d],opts:O_YN,ans:d.dino?'Ja':'Nein',sub:d.id,info:d.dino?`Ja! ${d.name} war ein Dinosaurier.`:d.facts[0]}}
-    if(t==='size'){const ds=DINOS.filter(x=>x.dino);const a=pickD(ds),b=pick(ds.filter(x=>x!==a));if(Math.max(a.len,b.len)<Math.min(a.len,b.len)*1.4)continue;
+    if(t==='size'){const ds=DINOS.filter(x=>x.dino&&urls[x.id]);if(ds.length<2)continue;const a=pickD(ds),b=pick(ds.filter(x=>x!==a));if(Math.max(a.len,b.len)<Math.min(a.len,b.len)*1.4)continue;
       const w=a.len>b.len?a:b;
       return{t,q:`Wer war länger: ${a.name} oder ${b.name}? Tippe auf das richtige Bild.`,pics:[],opts:[{v:a.id,d:a},{v:b.id,d:b}],ans:w.id,sub:w.id,info:`${w.name} war ${w.lenTxt}, der andere nur ${(w===a?b:a).lenTxt}.`}}
   }
@@ -1130,7 +1142,7 @@ window.addEventListener('online',showNet);window.addEventListener('offline',show
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-23.4';
+const APP_VERSION='2026-12-24.1';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
@@ -1189,6 +1201,11 @@ if(POKE.length){
 fillSp(document);
 let startWorld='dino';try{startWorld=localStorage.getItem('dino-world')||'dino'}catch(e){}
 applyWorld(startWorld);
+// Die 31 Dino-Bilder im Hintergrund speichern (für Bilderfragen und offline); Pokémon nur die aus dem Album
+setTimeout(async()=>{if(!navigator.onLine)return;
+  let todo=[...DINOS,...readLS(KEYS.poke[0]).map(id=>byId[id]).filter(Boolean)].filter(d=>!urls[d.id]),k=0;
+  await Promise.all([0,1].map(async()=>{while(k<todo.length&&navigator.onLine){await imgFor(todo[k++].id).catch(()=>{})}}));
+},4000);
 dbGet('__progress').then(o=>{if(o&&mergeProgress(o)>0)refreshProgressViews();backupProgress()}).catch(()=>{});
 try{speechSynthesis.getVoices()}catch(e){}
 }

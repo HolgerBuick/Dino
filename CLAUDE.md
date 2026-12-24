@@ -26,3 +26,5 @@
 - CSS-Reihenfolge beachten: Spätere `<style>`-Blöcke überschreiben frühere bei gleicher Spezifität (darum `#lexGrid` in der Handy-Regel).
 - Quizfrage „Sortieren“ (`sortQ`): drei Tiere vom kleinsten zum größten antippen (Dinos nach Länge, Pokémon nach Größe); höchstens eine pro Quiz, weil gleiche Fragetexte aussortiert werden. Gesprochener Text steht in `q.say`.
 - Puzzle: richtig gelegte Teile leuchten grün und klicken (`tick`); Memory klickt beim Umdrehen.
+- Erste Schritte: Startkachel pulsiert (`.hint`) beim nächsten Schritt (Quiz → Album); im Album pulsiert das erste 🧩, solange nichts gepuzzelt ist. Album zeigt Gesammeltes zuerst (gold, dann normal), auf dem Handy drei Sticker pro Reihe.
+- Die 31 Dino-Bilder (und Pokémon aus dem Album) werden 4 s nach dem Start im Hintergrund gespeichert. Die Dino-Frage „Wer war länger?“ kommt nur mit gespeicherten Bildern.
