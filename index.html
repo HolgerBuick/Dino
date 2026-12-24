@@ -38,6 +38,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 .play{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
 .tile{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:84px;color:#fff;font-family:Fredoka,sans-serif;font-size:clamp(20px,5.5vw,26px);text-align:left;touch-action:manipulation;border:3px solid rgba(255,255,255,.35)}
 .tile .ti{font-size:clamp(36px,10vw,46px);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.tile .ti .pball{width:1em;height:1em}
 .tile small{display:block;font-size:.7em;opacity:.9}
 .tile:active{transform:translateY(3px)}
 .tl1{background:#3f9a3a;box-shadow:0 5px 0 #276b24}.tl2{background:#2b7fd9;box-shadow:0 5px 0 #1b5aa0}
@@ -70,7 +71,25 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 .withsp{display:flex;align-items:center;gap:12px}
 .withsp>#albumSp{flex:none}
 .ico{font-size:1.3em;line-height:1;margin-right:.3em}
+.pball{width:1em;height:1em;vertical-align:-.12em}
 
+/* Welten-Auswahl (Start) */
+.worlds{display:flex;gap:12px;padding-top:16px;padding-bottom:0}
+.worlds[hidden]{display:none}
+.wbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font-family:Fredoka,sans-serif;font-size:clamp(20px,6vw,28px);background:rgba(255,255,255,.12);color:#fff;border:4px solid rgba(255,255,255,.3);padding:8px 10px;min-height:68px;touch-action:manipulation}
+.wbtn[aria-pressed=true]{background:#fff;color:var(--jungle);border-color:var(--sand2);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.wbtn .wi{font-size:1.6em;line-height:1}
+
+/* Pokémon-Welt: andere Farben, quadratische Bilder, kleinere Karten */
+body.w-poke{--jungle:#1d3a8a;--jungle2:#2d58c0;--accent:#e63b2e;--accent-dk:#a82219}
+body.w-poke .pic{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='rgba(0,0,0,.14)' stroke-width='1.6'/%3E%3Cpath d='M2 12h20' stroke='rgba(0,0,0,.14)' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='rgba(0,0,0,.14)' stroke-width='1.6'/%3E%3C/svg%3E")}
+body.w-poke .pic img{object-fit:contain}
+body.w-poke .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
+body.w-poke .card .pic{aspect-ratio:1}
+body.w-poke .card h3{font-size:18px}
+body.w-poke .card .txt{padding:8px 10px 12px}
+body.w-poke .tag{font-size:12px;padding:2px 8px}
+.mcard .bk svg{width:1em;height:1em}
 </style>
 </head>
 <body>
@@ -95,6 +114,10 @@ section.view.on{display:block}
   <button role="tab" data-v="memory" aria-selected="false" data-name="Memory"><span class="ni">🃏</span>Memory</button>
 </div></nav>
 <header id="v-start">
+  <div class="wrap worlds" id="worlds" hidden>
+    <button class="wbtn" data-w="dino" data-say="Dinos" aria-pressed="true"><span class="wi">🦕</span>Dinos</button>
+    <button class="wbtn" data-w="poke" data-say="Pokémon" aria-pressed="false"><span class="wi" id="pokeWi"></span>Pokémon</button>
+  </div>
   <div class="wrap hero">
     <div>
       <h1 id="title">Dino-Entdecker</h1>
@@ -148,6 +171,9 @@ section.view.on{display:block}
 .stars{color:var(--accent);font-size:22px;letter-spacing:2px}
 .qtext{font-family:Fredoka,sans-serif;font-size:clamp(24px,4.5vw,34px);color:var(--jungle);margin:12px 0}
 .qpic{aspect-ratio:16/10;border-radius:20px;margin-bottom:14px}
+body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
+.qpic.reveal img{animation:reveal .7s ease-out}
+@keyframes reveal{0%{transform:scale(.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
 .cry{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;font-size:20px}
 .cry .ci{font-size:30px;line-height:1}
 .cry.on{animation:shake .5s ease-in-out 2}
@@ -327,6 +353,7 @@ section.view.on{display:block}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 </style>
 
+<script src="pokemon.js"></script>
 <script>
 {
 const DINOS=[
@@ -376,8 +403,25 @@ const DINOS=[
 const FOODTXT={Fleisch:'Fleischfresser',Pflanzen:'Pflanzenfresser',Fisch:'Fischfresser'};
 const FOODICO={Fleisch:'🍖',Pflanzen:'🌿',Fisch:'🐟'};
 const ERAICO={Trias:'🌵',Jura:'🌲',Kreide:'🌸'};
-const byId=Object.fromEntries(DINOS.map(d=>[d.id,d]));
-const T={title:'Dino-Entdecker',ico:'🦕',back:'🦕',hero:'trex',lexH:'Dino-Lexikon',
+/* ---------- Pokémon (Daten aus pokemon.js, erzeugt mit tools/gen-pokemon.py) ---------- */
+const POKEBALL='<svg class="pball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#222" stroke-width="2"/><path d="M1.5 12a10.5 10.5 0 0 1 21 0z" fill="#e63b2e" stroke="#222" stroke-width="2"/><path d="M1.5 12h21" stroke="#222" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="#fff" stroke="#222" stroke-width="2"/></svg>';
+const TYPE_INFO={Normal:['⚪','#8a8a6a'],Feuer:['🔥','#e8711f'],Wasser:['💧','#4a80e8'],Pflanze:['🌿','#3f9a3a'],Elektro:['⚡','#c99a00'],Eis:['❄️','#3fb0c4'],Kampf:['🥊','#c22e28'],Gift:['☠️','#a33ea1'],Boden:['🌍','#a07a2a'],Flug:['🕊️','#7a7ad0'],Psycho:['🔮','#e8457a'],Käfer:['🐛','#76951a'],Gestein:['🪨','#8c7a1c'],Geist:['👻','#735797'],Drache:['🐉','#6f35fc'],Unlicht:['🌑','#705746'],Stahl:['⚙️','#5f8296'],Fee:['✨','#d06a9f']};
+const POKE_COL={black:'#a4a9b3',blue:'#a8cdf7',brown:'#dcc096',gray:'#cfd3da',green:'#b3e0a9',pink:'#f9c9de',purple:'#d6c1f2',red:'#f6b0a6',white:'#eef1f5',yellow:'#fae899'};
+const fmt=x=>String(x).replace('.',',');
+const nameList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
+const POKE=(typeof POKEMON!=='undefined'?POKEMON:[]).map(m=>{
+  const short=/Pokémon$/.test(m.g)?m.g:m.g.replace('/','-')+'-Pokémon';
+  const typTxt=m.t.length>1?`${m.name} hat die Typen ${m.t[0]} und ${m.t[1]}.`:`${m.name} ist vom Typ ${m.t[0]}.`;
+  const evo=m.pre&&m.next.length?`${m.name} hat sich aus ${m.pre} entwickelt und wird später zu ${nameList(m.next)}.`
+    :m.next.length?`${m.name} entwickelt sich weiter zu ${nameList(m.next)}.`
+    :m.pre?`${m.name} hat sich aus ${m.pre} entwickelt.`:`${m.name} entwickelt sich nicht weiter.`;
+  return{id:'p'+m.n,kind:'poke',num:m.n,name:m.name,short,types:m.t,typTxt,len:m.h,h:m.h,w:m.w,c:POKE_COL[m.col]||'#cfd3da',
+    facts:[`${m.name} ist ein ${short}.`,evo,`${m.name} ist ${fmt(m.h)} Meter groß und wiegt ${fmt(m.w)} Kilogramm.`],
+    img:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${m.n}.png`};
+});
+const byId=Object.fromEntries([...DINOS,...POKE].map(d=>[d.id,d]));
+const TEXTS={
+ dino:{title:'Dino-Entdecker',ico:'🦕',back:'🦕',hero:'trex',lexH:'Dino-Lexikon',
   heroSay:'Hallo! Willkommen beim Dino-Entdecker. Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle. Tippe immer auf den orangen Lautsprecher, dann lese ich dir alles vor.',
   heroP:'Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle.',
   lic:'Bilder: Wikipedia & Wikimedia Commons, nur frei lizenzierte Bilder. Urheber und Lizenz stehen im Steckbrief unter „Bildquelle“.',
@@ -389,7 +433,22 @@ const T={title:'Dino-Entdecker',ico:'🦕',back:'🦕',hero:'trex',lexH:'Dino-Le
   memNoneB:'Noch zu wenige goldene Dinos 🏅',
   albumAll:n=>`Wow! Du hast alle ${n} Sticker gesammelt. Du bist ein echter Dino-Profi!`,
   albumMore:(n,t)=>`Du hast ${n} von ${t} Stickern. Spiele das Quiz, um mehr zu sammeln! Tippe auf einen Sticker, dann erzähle ich dir etwas über den Dino. Tippe auf das Puzzle-Teil, dann kannst du den Dino puzzeln. Gepuzzelte Dinos bekommen einen goldenen Rahmen und spielen im Memory mit.`,
-  pzNoImg:'Für das Puzzle brauche ich das Bild von diesem Dino. Bitte verbinde das Gerät mit dem Internet und versuche es nochmal.'};
+  pzNoImg:'Für das Puzzle brauche ich das Bild von diesem Dino. Bitte verbinde das Gerät mit dem Internet und versuche es nochmal.'},
+ poke:{title:'Pokémon-Entdecker',ico:POKEBALL,back:POKEBALL,hero:'p25',lexH:'Pokémon-Lexikon',
+  heroSay:`Hallo! Willkommen bei den Pokémon! Lerne ${POKE.length} Pokémon kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle. Tippe immer auf den roten Lautsprecher, dann lese ich dir alles vor.`,
+  heroP:`Lerne ${POKE.length} Pokémon kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle.`,
+  lic:'Pokémon und alle Namen und Bilder gehören Nintendo, Game Freak und Creatures. Die Bilder stammen aus dem PokéAPI-Sprites-Projekt. Dies ist eine private Lern-App und nicht offiziell.',
+  lexSay:'Pokémon-Lexikon. Tippe auf ein Pokémon, dann erzähle ich dir etwas darüber.',lexLead:'Tippe auf ein Pokémon, um seinen Steckbrief zu sehen.',
+  quizH:'Pokémon-Quiz',quizSay:'Pokémon-Quiz. Ich stelle dir 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker! Tippe auf den Lautsprecher, wenn du die Frage nochmal hören willst.',
+  quizLead:'Beantworte 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker!',
+  memH:'Pokémon-Memory',memSay:'Memory. Hier spielen alle Pokémon mit, die du schon gepuzzelt hast, also die mit dem goldenen Rahmen. Decke immer zwei Karten auf und finde die Paare!',
+  memNone:'Im Memory spielen nur Pokémon mit goldenem Rahmen mit. Die bekommst du, wenn du ein Pokémon aus deinem Album puzzelst. Du brauchst mindestens zwei. Tippe auf den Stern, dann geht es zum Album.',
+  memNoneB:'Noch zu wenige goldene Pokémon 🏅',
+  albumAll:n=>`Wow! Du hast alle ${n} Sticker gesammelt. Du bist ein echter Pokémon-Meister!`,
+  albumMore:(n,t)=>`Du hast ${n} von ${t} Stickern. Spiele das Quiz, um mehr zu sammeln! Tippe auf einen Sticker, dann erzähle ich dir etwas über das Pokémon. Tippe auf das Puzzle-Teil, dann kannst du das Pokémon puzzeln. Gepuzzelte Pokémon bekommen einen goldenen Rahmen und spielen im Memory mit.`,
+  pzNoImg:'Für das Puzzle brauche ich das Bild von diesem Pokémon. Bitte verbinde das Gerät mit dem Internet und versuche es nochmal.'}
+};
+let world='dino',ITEMS=DINOS,T=TEXTS.dino;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -427,6 +486,19 @@ async function lookup(title){
   }
   return null;
 }
+// Pokémon-Bild: laden, auf 384 px verkleinern und auf die Hintergrundfarbe setzen (spart Platz, Puzzle sieht besser aus)
+async function pokeBlob(d){
+  const r=await fetch(d.img);if(!r.ok)throw 0;
+  const src=await r.blob();
+  const u=URL.createObjectURL(src);
+  const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
+  if(!im){URL.revokeObjectURL(u);return src}
+  const S=384,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');
+  g.fillStyle=d.c;g.fillRect(0,0,S,S);
+  const m=S*.04,k=Math.min((S-2*m)/im.naturalWidth,(S-2*m)/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;
+  g.drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);
+  return await new Promise(res=>cv.toBlob(b=>res(b||src),'image/jpeg',.88));
+}
 function imgFor(id){
   if(urls[id])return Promise.resolve(urls[id]);
   if(pending[id])return pending[id];
@@ -436,6 +508,12 @@ function imgFor(id){
       if(rec&&rec.blob){urls[id]=URL.createObjectURL(rec.blob);credits[id]=rec;return urls[id];}
     }catch(e){}
     if(!navigator.onLine)return null;
+    if(d.img){
+      try{const blob=await pokeBlob(d);const rec={blob,poke:1,at:Date.now()};
+        try{await dbPut(id,rec)}catch(e){}
+        urls[id]=URL.createObjectURL(blob);credits[id]=rec;updateStore();return urls[id];
+      }catch(e){credits[id]={poke:1};return d.img}
+    }
     const info=await lookup(d.wiki);
     if(!info)return null;
     try{
@@ -452,7 +530,7 @@ function imgFor(id){
   })().finally(()=>{delete pending[id]});
   return pending[id];
 }
-// Bilder erst laden, wenn sie (fast) auf dem Bildschirm sind – wichtig bei vielen Bildern
+// Bilder erst laden, wenn sie (fast) auf dem Bildschirm sind – wichtig bei vielen Pokémon
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);loadInto(e.target)}}),{rootMargin:'400px'}):null;
 function loadInto(img){
   const id=img.dataset.img;imgFor(id).then(u=>{if(!u||img.dataset.img!==id)return;img.onload=()=>img.classList.add('on');img.src=u;if(img.complete&&img.naturalWidth)img.classList.add('on')});
@@ -465,13 +543,13 @@ function hydrate(root){
 const picHTML=(d,cls='')=>`<div class="pic ${cls}" style="--c:${d.c}"><img data-img="${d.id}" alt="${esc(d.name)}"></div>`;
 
 async function updateStore(){
-  let n=0;try{const ks=new Set(await dbKeys());n=DINOS.filter(d=>ks.has(d.id)).length}catch(e){}
-  $('#storeTxt').innerHTML=`<b>${n} von ${DINOS.length}</b> Bildern sind auf diesem Gerät gespeichert${n===DINOS.length?' und funktionieren auch offline.':'.'}`;
-  $('#loadAll').style.display=n===DINOS.length?'none':'';
+  let n=0;try{const ks=new Set(await dbKeys());n=ITEMS.filter(d=>ks.has(d.id)).length}catch(e){}
+  $('#storeTxt').innerHTML=`<b>${n} von ${ITEMS.length}</b> Bildern sind auf diesem Gerät gespeichert${n===ITEMS.length?' und funktionieren auch offline.':'.'}`;
+  $('#loadAll').style.display=n===ITEMS.length?'none':'';
 }
 $('#loadAll').addEventListener('click',async e=>{
   const b=e.currentTarget;b.disabled=true;b.textContent='Lade …';
-  const todo=DINOS.slice();let k=0;
+  const todo=ITEMS.slice();let k=0;
   await Promise.all(Array.from({length:4},async()=>{while(k<todo.length){const d=todo[k++];await imgFor(d.id)}}));
   b.disabled=false;b.innerHTML='<span class="ico">💾</span>Alle Bilder speichern';updateStore();
   document.querySelectorAll('img[data-img]:not(.on)').forEach(i=>hydrate(i.parentNode));
@@ -521,7 +599,7 @@ function confetti(){
     document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}
 }
 
-/* ---------- Rufe: Dinos brüllen (im Gerät erzeugt) ---------- */
+/* ---------- Rufe: Dinos brüllen (im Gerät erzeugt), Pokémon rufen ihren Ruf ---------- */
 function roar(d){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
     const t=actx.currentTime,big=Math.min(1,(d.len||1)/25),fly=/Flug/.test(d.lenTxt||'');
@@ -538,12 +616,15 @@ function roar(d){
     [src,o,lfo].forEach(x=>{x.start(t);x.stop(t+dur)});
   }catch(e){}
 }
+let cryAudio=null;
 function playCry(d,btn){
   try{speechSynthesis.cancel()}catch(e){}stopTalk();
   if(btn){btn.classList.remove('on');void btn.offsetWidth;btn.classList.add('on')}
-  roar(d);
+  if(d.kind!=='poke')return roar(d);
+  try{if(cryAudio)cryAudio.pause();cryAudio=new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${d.num}.ogg`);cryAudio.volume=.6;
+    cryAudio.play().catch(()=>speak(d.name+'!'))}catch(e){speak(d.name+'!')}
 }
-const cryBtn=d=>`<button class="btn soft cry" data-cry="${d.id}" aria-label="Brüllen"><span class="ci">🦖</span>Brüllen</button>`;
+const cryBtn=d=>`<button class="btn soft cry" data-cry="${d.id}" aria-label="${d.kind==='poke'?'Ruf':'Brüllen'}"><span class="ci">${d.kind==='poke'?'📣':'🦖'}</span>${d.kind==='poke'?'Ruf':'Brüllen'}</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cry]');if(b)playCry(byId[b.dataset.cry],b)});
 
 /* ---------- Tabs ---------- */
@@ -578,17 +659,19 @@ document.querySelectorAll('nav [data-v]').forEach(b=>{
 });
 
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
-function updTiles(){$('#tileAlbum').textContent=`${album.length} / ${DINOS.length}`;
+function updTiles(){$('#tileAlbum').textContent=`${album.length} / ${ITEMS.length}`;$('#tileLexIco').innerHTML=T.ico;
   // Was ist als Nächstes dran? Noch keine Sticker → Quiz, noch nichts gepuzzelt → Album, sonst Memory
   const next=!album.length?'quiz':gold.length<2?'album':null;
   document.querySelectorAll('.tile[data-go]').forEach(t=>t.classList.toggle('hint',t.dataset.go===next));
 }
 
 /* ---------- Lexikon ---------- */
+const typeTag=t=>`<span class="tag" style="background:${TYPE_INFO[t][1]}">${TYPE_INFO[t][0]} ${t}</span>`;
 function renderLex(){
-  const list=DINOS;
-  $('#lexGrid').innerHTML=list.map(d=>
-    `<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
+  const list=ITEMS;
+  $('#lexGrid').innerHTML=list.map(d=>d.kind==='poke'
+    ?`<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3>${d.types.map(typeTag).join('')}</div></button>`
+    :`<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
     <span class="tag ${d.food}">${FOODICO[d.food]} ${FOODTXT[d.food]}</span><span class="tag era">${ERAICO[d.era]} ${d.era}</span>${d.dino?'':'<span class="tag no">🤔 kein Dino</span>'}</div></button>`).join('');
   hydrate($('#lexGrid'));markLex();
 }
@@ -599,8 +682,30 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-d]');if(c)openDino(c.dataset.d)});
 
 /* ---------- Steckbrief ---------- */
+function openPoke(d){
+  const max=Math.max(d.h,1.2);
+  const bars=[['🧒 Kind','1,2 m',1.2,''],['⭐ '+d.name,fmt(d.h)+' m',d.h,'d']]
+    .map(([n,t,v,c])=>`<div class="bar ${c}"><span>${esc(n)}</span><div style="display:flex;align-items:center;gap:8px"><i style="width:${v/max*100}%"></i><span>${t}</span></div></div>`).join('');
+  const all=`${d.name}. ${d.facts.join(' ')} ${d.typTxt}`;
+  const sizeTxt=`${d.name} ist ${fmt(d.h)} Meter groß. Ein Kind ist ungefähr 1 Meter 20 groß. ${d.name} wiegt ${fmt(d.w)} Kilogramm.`;
+  $('#panel').innerHTML=`<button class="close" id="closeBtn" aria-label="Schließen">✖</button>${picHTML(d)}
+  <div class="pbody">
+    <div class="withsp">${spBtn(d.name+'. '+d.short)}<div><h2>${esc(d.name)}</h2><div class="say">Nr. ${d.num}</div></div></div>
+    ${d.types.map(typeTag).join('')}
+    <div class="readrow">${spBtn(all,'lg')}<b>Alles vorlesen</b></div>${cryBtn(d)}
+    <div class="size"><div class="withsp">${spBtn(sizeTxt,'sm')}<h3>📏 Wie groß?</h3></div>${bars}<p style="margin:8px 0 0">⚖️ Gewicht: <b>${fmt(d.w)} kg</b></p></div>
+    <h3 class="facts-h">💡 Schon gewusst?</h3>
+    <ul class="facts">${[...d.facts.slice(0,2),d.typTxt].map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
+    <div class="credit">Bild: PokéAPI-Sprites (offizielles Artwork). Pokémon © Nintendo, Game Freak, Creatures.</div>
+  </div>`;
+  $('#sheet').classList.add('on');document.body.style.overflow='hidden';
+  hydrate($('#panel'));
+  $('#closeBtn').addEventListener('click',closeSheet);
+  speak(d.name+'. '+d.short,$('#panel .sp'));
+  $('#closeBtn').focus();
+}
 function openDino(id){
-  const d=byId[id];
+  const d=byId[id];if(d.kind==='poke')return openPoke(d);
   const max=Math.max(d.len,12);
   const bars=[['🧒 Kind','1,2 m',1.2,''],['🚌 Schulbus','12 m',12,''],['🦖 '+d.name.split(' ')[0],d.lenTxt.replace(/ (lang|Flügelspannweite)$/,''),d.len,'d']]
     .map(([n,t,v,c])=>`<div class="bar ${c}"><span>${esc(n)}</span><div style="display:flex;align-items:center;gap:8px"><i style="width:${v/max*100}%"></i><span>${t}</span></div></div>`).join('');
@@ -629,30 +734,27 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* ---------- Album ---------- */
-const KEYS=['dino-album','dino-gold'];
-// Sticker einer früheren zweiten Welt: werden nicht mehr angezeigt, aber mitgesichert und nie gelöscht
-const OLD_KEYS=['poke-album','poke-gold'];
+const KEYS={dino:['dino-album','dino-gold'],poke:['poke-album','poke-gold']};
 let album=[],gold=[],lastAlbumSeen=1e9;
 function loadProgress(){
   lastAlbumSeen=1e9;
-  try{album=JSON.parse(localStorage.getItem(KEYS[0])||'[]')}catch(e){album=[]}
-  try{gold=JSON.parse(localStorage.getItem(KEYS[1])||'[]')}catch(e){gold=[]}
+  try{album=JSON.parse(localStorage.getItem(KEYS[world][0])||'[]')}catch(e){album=[]}
+  try{gold=JSON.parse(localStorage.getItem(KEYS[world][1])||'[]')}catch(e){gold=[]}
 }
-function addGold(id){if(!gold.includes(id)){gold.push(id);try{localStorage.setItem(KEYS[1],JSON.stringify(gold))}catch(e){}backupProgress();return true}return false}
-function addSticker(id){if(!album.includes(id)){album.push(id);try{localStorage.setItem(KEYS[0],JSON.stringify(album))}catch(e){}backupProgress();return true}return false}
+function addGold(id){if(!gold.includes(id)){gold.push(id);try{localStorage.setItem(KEYS[world][1],JSON.stringify(gold))}catch(e){}backupProgress();return true}return false}
+function addSticker(id){if(!album.includes(id)){album.push(id);try{localStorage.setItem(KEYS[world][0],JSON.stringify(album))}catch(e){}backupProgress();return true}return false}
 /* Fortschritt schützen: zweite Kopie in der Bild-Datenbank, dazu eine Sicherungsdatei für Eltern.
    Zusammenführen nimmt nie etwas weg, es kommen nur Sticker dazu. */
 const readLS=k=>{try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
-function progSnapshot(){const pair=k=>({album:readLS(k[0]),gold:readLS(k[1])});
-  return{app:'dino-entdecker',v:1,at:new Date().toISOString(),dino:pair(KEYS),poke:pair(OLD_KEYS)}}
+function progSnapshot(){const o={app:'dino-entdecker',v:1,at:new Date().toISOString()};for(const w in KEYS)o[w]={album:readLS(KEYS[w][0]),gold:readLS(KEYS[w][1])};return o}
 function backupProgress(){dbPut('__progress',progSnapshot()).catch(()=>{})}
 function mergeProgress(o){
   let added=0;if(!o||typeof o!=='object')return -1;
-  [[o.dino,KEYS,true],[o.poke,OLD_KEYS,false]].forEach(([src,keys,shown])=>{if(!src)return;
-    [0,1].forEach(i=>{const k=keys[i],cur=readLS(k),inc=Array.isArray(src[i?'gold':'album'])?src[i?'gold':'album']:[];
-      const m=[...cur];inc.forEach(id=>{if(typeof id==='string'&&(!shown||byId[id])&&!m.includes(id)){m.push(id);if(shown&&!i)added++}});
+  for(const w in KEYS){const src=o[w];if(!src)continue;
+    [0,1].forEach(i=>{const k=KEYS[w][i],cur=readLS(k),inc=Array.isArray(src[i?'gold':'album'])?src[i?'gold':'album']:[];
+      const m=[...cur];inc.forEach(id=>{if(typeof id==='string'&&byId[id]&&!m.includes(id)){m.push(id);if(!i)added++}});
       if(m.length!==cur.length)try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}});
-  });
+  }
   loadProgress();return added;
 }
 function refreshProgressViews(){
@@ -660,7 +762,7 @@ function refreshProgressViews(){
   markLex();mem=null;if($('#v-memory').classList.contains('on'))renderMemory();
 }
 // Pokale für gesammelte Sticker
-function trophySteps(){const t=DINOS.length;return(t>60?[5,10,25,50,100]:[5,10,20]).filter(x=>x<t).concat([t])}
+function trophySteps(){const t=ITEMS.length;return(t>60?[5,10,25,50,100]:[5,10,20]).filter(x=>x<t).concat([t])}
 const TROPHY_ICO=['🥉','🥈','🥇','🏆','💎','👑'];
 function renderTrophies(fresh){
   const st=trophySteps(),n=album.length;
@@ -671,14 +773,14 @@ function renderTrophies(fresh){
 const newTrophies=(from,to)=>trophySteps().filter(x=>from<x&&to>=x).length;
 function renderAlbum(){
   const n=album.length;
-  const at=n===DINOS.length?T.albumAll(n):T.albumMore(n,DINOS.length);
-  $('#albumTxt').innerHTML=`<span class="cnt">⭐ ${n} / ${DINOS.length}</span>`;
+  const at=n===ITEMS.length?T.albumAll(n):T.albumMore(n,ITEMS.length);
+  $('#albumTxt').innerHTML=`<span class="cnt">⭐ ${n} / ${ITEMS.length}</span>`;
   $('#albumSp').innerHTML=spBtn('Sticker-Album. '+at);
-  $('#albumBar').style.width=n/DINOS.length*100+'%';
+  $('#albumBar').style.width=n/ITEMS.length*100+'%';
   renderTrophies(lastAlbumSeen<n?lastAlbumSeen:0);lastAlbumSeen=n;
   // Gesammelte zuerst (goldene ganz vorne), dann die noch fehlenden
   const rank=d=>gold.includes(d.id)?0:album.includes(d.id)?1:2;
-  $('#albumGrid').innerHTML=DINOS.slice().sort((a,b)=>rank(a)-rank(b)).map(d=>{const has=album.includes(d.id);
+  $('#albumGrid').innerHTML=ITEMS.slice().sort((a,b)=>rank(a)-rank(b)).map(d=>{const has=album.includes(d.id);
     const g=gold.includes(d.id);
     return `<div class="stk ${has?'':'locked'} ${g?'gold':''}" ${has?`data-d="${d.id}" role="button" tabindex="0"`:''}>${g?'<span class="badge" aria-label="Gold">🏅</span>':''}${has?`<button class="pzbtn" data-pz="${d.id}" aria-label="${esc(d.name)} puzzeln">🧩</button>`:''}${picHTML(d)}<span>${has?esc(d.name):'❓'}</span></div>`}).join('');
   hydrate($('#albumGrid'));
@@ -696,6 +798,20 @@ const O_YN=[{v:'Ja',l:'Ja',i:'👍'},{v:'Nein',l:'Nein',i:'👎'}];
 function pickD(list){const miss=list.filter(d=>!album.includes(d.id));return miss.length&&Math.random()<.75?pick(miss):pick(list)}
 const foodQ=d=>({t:'food',q:`Was hat ${d.name} gefressen?`,pics:[d],opts:O_FOOD,ans:d.food==='Pflanzen'?'Pflanzen':'Fleisch',sub:d.id,info:`${d.name} war ein ${FOODTXT[d.food]}.`});
 const okImg=d=>urls[d.id]||navigator.onLine;
+const typeOpt=t=>({v:t,l:t,i:TYPE_INFO[t][0],s:'Typ '+t});
+// Schatten aus dem gespeicherten Bild: alles, was nicht Hintergrundfarbe ist, wird dunkel
+const shadows={};
+async function shadowOf(d){
+  if(shadows[d.id])return shadows[d.id];
+  const u=await imgFor(d.id);if(!u)return null;
+  const im=await new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});if(!im)return null;
+  try{const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(im,0,0);
+    const D=g.getImageData(0,0,W,H),p=D.data,c=d.c.match(/\w\w/g).map(h=>parseInt(h,16));
+    for(let i=0;i<p.length;i+=4){const bg=p[i+3]<60||Math.abs(p[i]-c[0])+Math.abs(p[i+1]-c[1])+Math.abs(p[i+2]-c[2])<60;
+      if(bg){p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2]}else{p[i]=38;p[i+1]=40;p[i+2]=62}p[i+3]=255}
+    g.putImageData(D,0,0);return shadows[d.id]=cv.toDataURL('image/png');
+  }catch(e){return null}
+}
 // Sortieren: drei Tiere vom kleinsten zum größten antippen
 function sortQ(L,key,unit){
   for(let k=0;k<30;k++){
@@ -708,7 +824,38 @@ function sortQ(L,key,unit){
   }
   return null;
 }
+function makeQPoke(){
+  const L=ITEMS;
+  for(let tries=0;tries<40;tries++){
+    const t=pick(['pic','pic','type','type','size','weight','shadow','shadow','sort']);
+    if(t==='sort'){const q=sortQ(L.filter(okImg),'h');if(q)return q;continue}
+    if(t==='shadow'){
+      const d=pickD(L.filter(okImg));if(!d)continue;
+      const opts=shuffle([d,...shuffle(L.filter(x=>x!==d)).slice(0,2)]);
+      return{t,q:'Wer ist das? Schau dir den Schatten an!',pics:[d],opts:opts.map(o=>({v:o.id,l:o.name,i:TYPE_INFO[o.types[0]][0],s:o.name})),ans:d.id,sub:d.id,info:`Das ist ${d.name}!`};
+    }
+    if(t==='pic'){
+      const have=L.filter(okImg);if(have.length<3)continue;
+      const d=pickD(have);const opts=[d,...shuffle(have.filter(x=>x!==d)).slice(0,2)];
+      return{t,q:`Wo ist ${d.name}? Tippe auf das richtige Bild.`,pics:[],opts:opts.map(o=>({v:o.id,d:o})),ans:d.id,sub:d.id,info:`Das ist ${d.name}! ${d.facts[0]}`};
+    }
+    if(t==='type'){
+      const d=pickD(L);const right=pick(d.types);
+      const others=shuffle(Object.keys(TYPE_INFO).filter(x=>!d.types.includes(x))).slice(0,2);
+      return{t,q:`Welchen Typ hat ${d.name}?`,pics:[d],opts:shuffle([right,...others]).map(typeOpt),ans:right,sub:d.id,info:d.typTxt};
+    }
+    const a=pickD(L),b=pick(L.filter(x=>x!==a));if(!okImg(a)||!okImg(b))continue;
+    const k=t==='size'?'h':'w';if(Math.max(a[k],b[k])<Math.min(a[k],b[k])*1.4)continue;
+    const w=a[k]>b[k]?a:b,l=w===a?b:a;
+    return{t,q:t==='size'?`Wer ist größer: ${a.name} oder ${b.name}? Tippe auf das richtige Bild.`:`Wer ist schwerer: ${a.name} oder ${b.name}? Tippe auf das richtige Bild.`,
+      pics:[],opts:[{v:a.id,d:a},{v:b.id,d:b}],ans:w.id,sub:w.id,
+      info:t==='size'?`${w.name} ist ${fmt(w.h)} Meter groß, ${l.name} nur ${fmt(l.h)} Meter.`:`${w.name} wiegt ${fmt(w.w)} Kilogramm, ${l.name} nur ${fmt(l.w)} Kilogramm.`};
+  }
+  const d=pickD(L);const right=pick(d.types);
+  return{t:'type',q:`Welchen Typ hat ${d.name}?`,pics:[d],opts:shuffle([right,...shuffle(Object.keys(TYPE_INFO).filter(x=>!d.types.includes(x))).slice(0,2)]).map(typeOpt),ans:right,sub:d.id,info:d.typTxt};
+}
 function makeQ(){
+  if(world==='poke')return makeQPoke();
   const types=['food','era','dino','size','pic','pic','sort'];
   for(let tries=0;tries<20;tries++){
     const t=pick(types);
@@ -757,7 +904,7 @@ function renderQ(){
   }
   const q=quiz.qs[quiz.i];quiz.order=[];
   const picQ=!!q.opts[0].d;
-  const pics=q.pics.length?picHTML(q.pics[0],'qpic'):'';
+  const pics=q.t==='shadow'?`<div class="pic qpic" id="shadowPic" style="--c:${q.pics[0].c}"><img alt="Schatten"></div>`:q.pics.length?picHTML(q.pics[0],'qpic'):'';
   const opts=picQ?shuffle(q.opts).map(o=>`<button data-o="${esc(o.v)}" aria-label="${esc(o.d.name)}">${picHTML(o.d)}<span>${esc(o.d.name)}</span></button>`).join('')
     :q.opts.map(o=>`<div class="opt">${spBtn(o.s||o.l,'sm')}<button data-o="${esc(o.v)}"><span class="oi">${o.i}</span>${esc(o.l)}</button></div>`).join('');
   box.innerHTML=`<div class="qhead"><div class="qleft"><span class="dots" aria-label="Frage ${quiz.i+1} von ${quiz.qs.length}">${quiz.qs.map((_,k)=>`<i class="${k<quiz.i?'done':k===quiz.i?'cur':''}"></i>`).join('')}</span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span></div><span class="fbi" id="qmark"></span><button class="btn arrow" id="next" style="visibility:hidden" aria-label="Weiter">➡️</button></div>
@@ -765,6 +912,8 @@ function renderQ(){
     ${q.t==='sort'?'<div class="sorthint" aria-hidden="true"><i style="font-size:16px">1</i>➡️<i style="font-size:24px">2</i>➡️<i style="font-size:34px">3</i></div>':''}<div class="opts ${picQ?'pics':''}" ${picQ?`style="grid-template-columns:repeat(${q.opts.length},minmax(0,1fr))"`:''}>${opts}</div>
     <div class="fb" id="fb"></div>`;
   hydrate(box);
+  if(q.t==='shadow')shadowOf(q.pics[0]).then(u=>{const im=box.querySelector('#shadowPic img');if(!im||quiz.answered)return;
+    if(u){im.src=u;im.classList.add('on')}else imgFor(q.pics[0].id).then(v=>{if(v&&!quiz.answered&&im.isConnected){im.src=v;im.classList.add('on')}})});
   speak(qSpeech(q),box.querySelector('.sp.lg'));
   box.querySelector('.opts').addEventListener('click',e=>{
     const b=e.target.closest('[data-o]');if(!b||quiz.answered)return;
@@ -791,6 +940,7 @@ function renderQ(){
     if(isNew)hydrate($('#fb'));
     speak(fbTxt,$('#fb .sp'));
     $('#qmark').textContent=ok?'✅':'❌';
+    if(q.t==='shadow'){const sp=$('#shadowPic');imgFor(q.ans).then(u=>{if(!u||!sp.isConnected)return;sp.style.filter='';const im=sp.querySelector('img');im.src=u;im.classList.add('on');sp.classList.add('reveal')})}
     $('#next').style.visibility='visible';$('#next').classList.add('go');
     // Weiter-Knopf oben sichtbar machen
     const top=box.getBoundingClientRect().top;if(top<$('nav').offsetHeight)scrollTo(0,top+scrollY-$('nav').offsetHeight-8);
@@ -973,10 +1123,10 @@ function backupFile(){
   return new File([JSON.stringify(progSnapshot(),null,1)],`dino-entdecker-sicherung-${d}.json`,{type:'application/json'});
 }
 $('#backupBtn').addEventListener('click',()=>{
-  const n=readLS(KEYS[0]).length,g=readLS(KEYS[1]).length;
+  const n=w=>readLS(KEYS[w][0]).length,g=w=>readLS(KEYS[w][1]).length;
   openDlg(`<h2>🔒 Sicherung</h2>
     <p>Für Eltern: Hier lässt sich der Fortschritt als Datei sichern, zum Beispiel bevor der Browser-Speicher gelöscht wird oder für ein anderes Gerät.</p>
-    <p>🦕 Dinos: <b>${n}</b> Sticker, davon <b>${g}</b> gold</p>
+    <p>🦕 Dinos: <b>${n('dino')}</b> Sticker, davon <b>${g('dino')}</b> gold${POKE.length?`<br>${POKEBALL} Pokémon: <b>${n('poke')}</b> Sticker, davon <b>${g('poke')}</b> gold`:''}</p>
     <div class="bkrow"><button class="btn" id="bkSave"><span class="ico">💾</span>Sicherung speichern</button>
     <button class="btn soft" id="bkLoad"><span class="ico">📂</span>Sicherung laden</button></div>
     <input type="file" id="bkFile" accept=".json,application/json" hidden>
@@ -1003,7 +1153,7 @@ window.addEventListener('online',showNet);window.addEventListener('offline',show
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-24.3';
+const APP_VERSION='2026-12-24.4';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on');
 function applyUpdate(){
@@ -1033,24 +1183,38 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 }
 
 /* ---------- Start ---------- */
-function init(){
-  loadProgress();
+function applyWorld(w){
+  world=POKE.length&&w==='poke'?'poke':'dino';ITEMS=world==='poke'?POKE:DINOS;T=TEXTS[world];
+  try{localStorage.setItem('dino-world',world)}catch(e){}
+  document.body.classList.toggle('w-poke',world==='poke');
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=world==='poke'?'#1d3a8a':'#1f4d2b';
+  loadProgress();quiz=null;mem=null;pz=null;
+  $('#title').textContent=T.title;
   $('#startHead').innerHTML=spBtn(T.heroSay)+`<p>${T.heroP}</p>`;
   $('#lic').textContent=T.lic;
+  $('#lexIco').innerHTML=T.ico;
   document.querySelector('nav [data-v="lex"]').dataset.name=T.lexH;
   $('#lexHead').innerHTML=spBtn(T.lexSay)+`<h2>${T.lexH}</h2>`;
   $('#quizHead').innerHTML=spBtn(T.quizSay)+`<h2>${T.quizH}</h2>`;
   updTiles();
   $('#memHead').innerHTML=spBtn(T.memSay)+`<h2>${T.memH}</h2>`;
-  $('#heroImg').dataset.img=T.hero;
+  $('#quizBox').innerHTML='';
+  const h=byId[T.hero],hi=$('#heroImg');
+  hi.classList.remove('on');hi.removeAttribute('src');hi.dataset.img=h.id;hi.alt=h.name;$('#heroPic').style.setProperty('--c',h.c);
+  document.querySelectorAll('#worlds [data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===world));
   hydrate($('header'));
   renderLex();updateStore();
 }
+if(POKE.length){
+  $('#worlds').hidden=false;$('#pokeWi').innerHTML=POKEBALL;
+  $('#worlds').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b&&b.dataset.w!==world)applyWorld(b.dataset.w)});
+}
 fillSp(document);
-init();
-// Alle Dino-Bilder im Hintergrund speichern (für Bilderfragen und offline)
+let startWorld='dino';try{startWorld=localStorage.getItem('dino-world')||'dino'}catch(e){}
+applyWorld(startWorld);
+// Alle Dino-Bilder im Hintergrund speichern (für Bilderfragen und offline); Pokémon nur die aus dem Album
 setTimeout(async()=>{if(!navigator.onLine)return;
-  let todo=DINOS.filter(d=>!urls[d.id]),k=0;
+  let todo=[...DINOS,...readLS(KEYS.poke[0]).map(id=>byId[id]).filter(Boolean)].filter(d=>!urls[d.id]),k=0;
   await Promise.all([0,1].map(async()=>{while(k<todo.length&&navigator.onLine){await imgFor(todo[k++].id).catch(()=>{})}}));
 },4000);
 dbGet('__progress').then(o=>{if(o&&mergeProgress(o)>0)refreshProgressViews();backupProgress()}).catch(()=>{});
