@@ -1,6 +1,6 @@
 // Service Worker: macht die App installierbar und offline nutzbar.
 // Die Dino-Bilder liegen separat in IndexedDB (siehe index.html).
-const V = 'dino-v27';
+const V = 'dino-v28';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './pokemon.js'];
 
 self.addEventListener('install', e => {

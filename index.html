@@ -41,9 +41,9 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40p
 .tile .ti .pball{width:1em;height:1em}
 .tile small{display:block;font-size:.7em;opacity:.9}
 .tile:active{transform:translateY(3px)}
-.tl1{background:#3f9a3a;box-shadow:0 5px 0 #276b24}.tl2{background:#2b7fd9;box-shadow:0 5px 0 #1b5aa0}
-.tl3{background:#e8a600;box-shadow:0 5px 0 #a87800}.tl4{background:#9b4fc9;box-shadow:0 5px 0 #6c3290}
-.tl5{grid-column:1/-1;justify-content:center;background:#d9442b;box-shadow:0 5px 0 #9c2a17}
+.tl1{background-color:#3f9a3a;box-shadow:0 5px 0 #276b24}.tl2{background-color:#2b7fd9;box-shadow:0 5px 0 #1b5aa0}
+.tl3{background-color:#e8a600;box-shadow:0 5px 0 #a87800}.tl4{background-color:#9b4fc9;box-shadow:0 5px 0 #6c3290}
+.tl5{grid-column:1/-1;justify-content:center;background-color:#d9442b;box-shadow:0 5px 0 #9c2a17}
 .parents{margin-top:18px;background:rgba(0,0,0,.18);border-radius:16px;padding:6px 14px}
 .parents summary{cursor:pointer;font-weight:800;padding:6px 0;min-height:36px;opacity:.9}
 .parents[open]{padding-bottom:14px}
@@ -164,6 +164,7 @@ section.view.on{display:block}
 <main class="wrap">
 <section class="view" id="v-lex">
   <div class="withsp" id="lexHead"></div>
+  <div class="erabar" id="eraBar"></div>
   <div class="grid" id="lexGrid"></div>
 </section>
 
@@ -337,6 +338,29 @@ nav button{overflow:hidden}
 .pl.turn{border-color:var(--accent);background:var(--sand2);transform:scale(1.1)}
 #memMode{margin-left:auto;flex:none;background:#fff;font-size:26px;width:58px;padding:0;box-shadow:0 4px 0 #c9b98a}
 #memMode[aria-pressed=true]{background:var(--jungle);box-shadow:0 4px 0 #0f2a16}
+/* Dschungel-Blätter im Hintergrund */
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='%233f9a3a' fill-opacity='.07'%3E%3Cpath d='M20 60Q25 20 65 15Q60 55 20 60Z'/%3E%3Cpath d='M110 130Q150 110 165 140Q130 165 110 130Z'/%3E%3Ccircle cx='130' cy='40' r='7'/%3E%3Ccircle cx='50' cy='140' r='5'/%3E%3C/g%3E%3C/svg%3E")}
+/* Zeitreise */
+.erabar{display:flex;gap:8px;margin-bottom:14px}.erabar:empty{display:none}
+.erabtn{flex:1;display:flex;flex-direction:column;align-items:center;color:#fff;font:700 17px/1.2 Fredoka,sans-serif;padding:6px 2px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.erabtn span{font-size:32px;line-height:1.2}
+.erahead{grid-column:1/-1;display:flex;align-items:center;gap:12px;border-radius:20px;padding:10px 14px;color:#fff;margin-top:6px}
+.erahead h3{font-size:30px}.erahead .ei{font-size:40px;line-height:1;margin-left:auto;order:3}
+.Trias.erabtn,.Trias.erahead{background:#b8622a}.Jura.erabtn,.Jura.erahead{background:#2e7d4f}.Kreide.erabtn,.Kreide.erahead{background:#8a4f9e}
+/* Bewegung: Ansichten gleiten herein, Antworten hüpfen oder wackeln, Sterne ploppen */
+section.view.on{animation:enter .25s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+.opts button.right{animation:bounce .5s}
+.opts button.wrong{animation:nope .4s}
+@keyframes bounce{35%{transform:scale(1.06)}65%{transform:scale(.98)}}
+@keyframes nope{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.endstars{display:flex;justify-content:center;flex-wrap:nowrap;gap:1px;font-size:clamp(20px,6.5vw,32px);line-height:1.2}
+.endstars i{font-style:normal;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.endstars i.no{opacity:.25;filter:grayscale(1)}
+.mcard.found .fr{animation:bounce .5s}
+.tile{background-image:linear-gradient(160deg,rgba(255,255,255,.22),transparent 55%)}
+.tile:active .ti,nav button:active .ni{transform:scale(1.2)}
+.tile .ti,nav button .ni{transition:transform .15s}
 @media(max-height:700px){.dcard .pic,.dback{aspect-ratio:3/2;font-size:44px}.dbtns{gap:6px;margin-top:8px}}
 </style>
 <section class="view" id="v-duel">
@@ -483,7 +507,7 @@ const byId=Object.fromEntries([...DINOS,...POKE].map(d=>[d.id,d]));
 const TEXTS={
  dino:{title:'Dino-Entdecker',ico:'🦕',back:'🦕',hero:'trex',lexH:'Dino-Lexikon',
   heroSay:'Hallo! Willkommen beim Dino-Entdecker. Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Duell, Memory und Puzzle. Tippe immer auf den orangen Lautsprecher, dann lese ich dir alles vor.',
-  heroP:'Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle.',
+  heroP:'Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Duell, Memory und Puzzle.',
   lic:'Bilder: Wikipedia & Wikimedia Commons, nur frei lizenzierte Bilder. Urheber und Lizenz stehen im Steckbrief unter „Bildquelle“.',
   lexSay:'Dino-Lexikon. Tippe auf einen Dino, dann erzähle ich dir etwas über ihn.',lexLead:'Tippe auf einen Dino, um seinen Steckbrief zu sehen.',
   quizH:'Dino-Quiz',quizSay:'Dino-Quiz. Ich stelle dir 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker! Tippe auf den Lautsprecher, wenn du die Frage nochmal hören willst.',
@@ -497,8 +521,8 @@ const TEXTS={
   albumMore:(n,t)=>`Du hast ${n} von ${t} Stickern. Spiele das Quiz, um mehr zu sammeln! Tippe auf einen Sticker, dann erzähle ich dir etwas über den Dino. Tippe auf das Puzzle-Teil, dann kannst du den Dino puzzeln. Gepuzzelte Dinos bekommen einen goldenen Rahmen und spielen im Memory mit.`,
   pzNoImg:'Für das Puzzle brauche ich das Bild von diesem Dino. Bitte verbinde das Gerät mit dem Internet und versuche es nochmal.'},
  poke:{title:'Pokémon-Entdecker',ico:POKEBALL,back:POKEBALL,hero:'p25',lexH:'Pokémon-Lexikon',
-  heroSay:`Hallo! Willkommen bei den Pokémon! Lerne ${POKE.length} Pokémon kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle. Tippe immer auf den roten Lautsprecher, dann lese ich dir alles vor.`,
-  heroP:`Lerne ${POKE.length} Pokémon kennen, rate im Quiz, sammle Sticker und spiele Memory und Puzzle.`,
+  heroSay:`Hallo! Willkommen bei den Pokémon! Lerne ${POKE.length} Pokémon kennen, rate im Quiz, sammle Sticker und spiele Duell, Memory und Puzzle. Tippe immer auf den roten Lautsprecher, dann lese ich dir alles vor.`,
+  heroP:`Lerne ${POKE.length} Pokémon kennen, rate im Quiz, sammle Sticker und spiele Duell, Memory und Puzzle.`,
   lic:'Pokémon und alle Namen und Bilder gehören Nintendo, Game Freak und Creatures. Die Bilder stammen aus dem PokéAPI-Sprites-Projekt. Dies ist eine private Lern-App und nicht offiziell.',
   lexSay:'Pokémon-Lexikon. Tippe auf ein Pokémon, dann erzähle ich dir etwas darüber.',lexLead:'Tippe auf ein Pokémon, um seinen Steckbrief zu sehen.',
   quizH:'Pokémon-Quiz',quizSay:'Pokémon-Quiz. Ich stelle dir 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker! Tippe auf den Lautsprecher, wenn du die Frage nochmal hören willst.',
@@ -744,12 +768,21 @@ function updTiles(){$('#tileAlbum').textContent=`${album.length} / ${ITEMS.lengt
 const typeTag=t=>`<span class="tag" style="background:${TYPE_INFO[t][1]}">${TYPE_INFO[t][0]} ${t}</span>`;
 function renderLex(){
   const list=ITEMS;
-  $('#lexGrid').innerHTML=list.map(d=>d.kind==='poke'
+  const card=d=>d.kind==='poke'
     ?`<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3>${d.types.map(typeTag).join('')}</div></button>`
     :`<button class="card" data-d="${d.id}"><span class="have"></span>${picHTML(d)}<div class="txt"><h3>${esc(d.name)}</h3><small>${esc(d.short)}</small>
-    <span class="tag ${d.food}">${FOODICO[d.food]} ${FOODTXT[d.food]}</span><span class="tag era">${ERAICO[d.era]} ${d.era}</span>${d.dino?'':'<span class="tag no">🤔 kein Dino</span>'}</div></button>`).join('');
+    <span class="tag ${d.food}">${FOODICO[d.food]} ${FOODTXT[d.food]}</span><span class="tag era">${ERAICO[d.era]} ${d.era}</span>${d.dino?'':'<span class="tag no">🤔 kein Dino</span>'}</div></button>`;
+  // Dinos: nach Zeitaltern sortiert (älteste zuerst), Pokémon nach Nummer
+  $('#eraBar').innerHTML=world==='dino'?ERAS.map(([e,i])=>`<button class="erabtn ${e}" data-era="${e}" data-say="${e}"><span>${i}</span>${e}</button>`).join(''):'';
+  $('#lexGrid').innerHTML=world==='dino'?ERAS.map(([e,i,say])=>`<div class="erahead ${e}" id="era-${e}">${spBtn(say)}<span class="ei">${i}</span><h3>${e}</h3></div>`
+    +list.filter(d=>d.era===e).sort((a,b)=>b.from-a.from).map(card).join('')).join(''):list.map(card).join('');
   hydrate($('#lexGrid'));markLex();
 }
+const ERAS=[['Trias','🌵','Trias. Vor etwa 250 bis 200 Millionen Jahren. Damals erschienen die ersten Dinosaurier.'],
+  ['Jura','🌲','Jura. Vor etwa 200 bis 145 Millionen Jahren. Jetzt gab es riesige Langhälse.'],
+  ['Kreide','🌸','Kreide. Vor etwa 145 bis 66 Millionen Jahren. Das war die Zeit vom Tyrannosaurus rex.']];
+$('#eraBar').addEventListener('click',e=>{const b=e.target.closest('[data-era]');if(!b)return;
+  scrollTo({top:$('#era-'+b.dataset.era).getBoundingClientRect().top+scrollY-$('nav').offsetHeight-8,behavior:'smooth'})});
 // Im Lexikon sieht man, was schon gesammelt (⭐) oder gepuzzelt (🏅) ist
 function markLex(){document.querySelectorAll('#lexGrid .card').forEach(c=>{const id=c.dataset.d;c.firstChild.textContent=gold.includes(id)?'🏅':album.includes(id)?'⭐':''})}
 document.addEventListener('click',e=>{
@@ -805,17 +838,18 @@ function openDino(id){
   $('#closeBtn').focus();
 }
 function closeSheet(){
-  const was=$('#sheet').classList.contains('on');
+  if(!$('#sheet').classList.contains('on'))return;
   $('#sheet').classList.remove('on');document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}stopTalk();
-  if(was)popOverlay();
+  popOverlay();
 }
 // Die Zurück-Taste (bzw. Wischgeste) schließt das offene Fenster, statt die App zu verlassen
 let popping=false;
 const pushOverlay=()=>{if(!(history.state&&history.state.o))history.pushState({o:1},'')};
 function popOverlay(){if(!popping&&history.state&&history.state.o){popping=true;history.back()}}
-window.addEventListener('popstate',()=>{popping=false;closeSheet();closeDlg()});
+window.addEventListener('popstate',()=>{popping=false;closeSheet();closeDlg();document.querySelectorAll('.eggsheet').forEach(o=>o.remove())});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.stk[data-d]')){e.preventDefault();openDino(e.target.dataset.d)}});
 
 /* ---------- Album ---------- */
 const KEYS={dino:['dino-album','dino-gold'],poke:['poke-album','poke-gold']};
@@ -879,10 +913,10 @@ let quiz=null;
 function showEgg(d,say){
   const o=document.createElement('div');o.className='eggsheet';o.setAttribute('role','dialog');o.setAttribute('aria-label','Überraschung');
   o.innerHTML=`<div class="eggbox">${spBtn(say)}<button class="egg" aria-label="Überraschung öffnen">${world==='poke'?POKEBALL:'🥚'}</button><span class="eggdots" aria-hidden="true">○○○</span></div>`;
-  document.body.appendChild(o);imgFor(d.id);
+  document.body.appendChild(o);imgFor(d.id);pushOverlay();
   let n=0;
   o.addEventListener('click',e=>{
-    if(e.target.closest('[data-eggok]')){o.remove();return}
+    if(e.target.closest('[data-eggok]')){o.remove();popOverlay();return}
     const b=e.target.closest('.egg');if(!b)return;
     if(++n<3){b.classList.add('c'+n);o.querySelector('.eggdots').textContent='●'.repeat(n)+'○'.repeat(3-n);tick(400+n*250);return}
     o.firstChild.innerHTML=`${picHTML(d)}<b>⭐ ${esc(d.name)}</b><button class="btn arrow" data-eggok aria-label="Weiter">✔️</button>`;hydrate(o);confetti();playCry(d);
@@ -1029,7 +1063,7 @@ function renderQ(){
     const said=`${head} Du hast ${s} von ${n} Fragen richtig. `+(nt?'Und du hast einen neuen Pokal gewonnen! Schau ins Album! ':'')+(quiz.newSt.length?`Du hast ${quiz.newSt.length===1?'einen neuen Sticker':quiz.newSt.length+' neue Sticker'} bekommen: ${quiz.newSt.map(id=>byId[id].name).join(', ')}.`:'Diesmal keine neuen Sticker. Probier es nochmal!');
     box.innerHTML=`<div class="endico">${s>=7?'🏆':s>=4?'😊':'💪'}</div>
       <div class="withsp" style="justify-content:center">${spBtn(said)}<div class="qtext">${head}</div></div>
-      <div class="big"><span class="stars" style="font-size:30px">${'★'.repeat(s)}${'☆'.repeat(n-s)}</span><br>${s} / ${n}</div>
+      <div class="endstars" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<s?'':'no'}" style="animation-delay:${k*.18}s">⭐</i>`).join('')}</div><div class="big">${s} / ${n}</div>
       ${nt?'<div class="endico" style="font-size:56px">🏆 Neuer Pokal!</div>':''}
       ${quiz.newSt.length?`<div class="newst">${quiz.newSt.map(id=>picHTML(byId[id])).join('')}</div>`:''}
       <div class="qfoot" style="justify-content:center"><button class="btn" id="again"><span class="ico">🔄</span>Nochmal</button><button class="btn soft" id="toAlbum"><span class="ico">⭐</span>Album</button></div>`;
@@ -1152,7 +1186,7 @@ $('#memBox').addEventListener('click',e=>{
   }else{
     const m=mem;m.lock=true;
     setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');m.open=[];m.lock=false;
-      if(memDuo&&mem===m){m.turn=1-m.turn;memHead();speak(PLAYERS[m.turn][1]+' ist dran!')}},1100);
+      if(memDuo&&mem===m){m.turn=1-m.turn;memHead();if($('#v-memory').classList.contains('on'))speak(PLAYERS[m.turn][1]+' ist dran!')}},1100);
   }
 });
 
@@ -1168,7 +1202,7 @@ async function startPuzzle(id){
   box.innerHTML='<div class="gamemsg"><div class="endico">🧩</div></div>';
   pz={d,loading:true};
   const src=await imgFor(id);const img=src&&await loadImg(src);
-  if(!pz||pz.d!==d)return;
+  if(!pz||pz.d!==d||!$('#v-puzzle').classList.contains('on'))return;
   if(!img){
     const t=T.pzNoImg;
     box.innerHTML=`<div class="gamemsg"><div class="endico">📶</div><div class="withsp" style="justify-content:center">${spBtn(t)}<b>Kein Bild da</b></div><div class="qfoot" style="justify-content:center"><button class="btn" id="pzAlbum"><span class="ico">⭐</span>Album</button></div></div>`;
@@ -1399,14 +1433,16 @@ $('#backupBtn').addEventListener('click',()=>{
   });
 });
 function showNet(){$('#netTxt').hidden=navigator.onLine}
-window.addEventListener('online',showNet);window.addEventListener('offline',showNet);showNet();
+window.addEventListener('online',showNet);window.addEventListener('online',()=>hydrate(document.body));window.addEventListener('offline',showNet);showNet();
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-25.2';
+const APP_VERSION='2026-12-25.3';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on')
-  ||duel&&!duel.over&&$('#v-duel').classList.contains('on');
+  ||duel&&!duel.over&&$('#v-duel').classList.contains('on')
+  ||mem&&!mem.won&&(mem.found>0||mem.open.length>0)&&$('#v-memory').classList.contains('on')
+  ||pz&&!pz.won&&$('#v-puzzle').classList.contains('on');
 function applyUpdate(){
   // Nicht mitten im Quiz neu laden: dann erst am Ende des Quiz
   if(quizRunning()&&!document.hidden){updateReady=true;return}

@@ -44,3 +44,7 @@
 - Der Quiz-Menüknopf springt erst nach einer Antwort weiter, sonst wiederholt er die offene Frage.
 - Memory zu zweit: 👥 in der Memory-Kopfzeile (🦊 und 🐼); ein Paar = Punkt und nochmal dran.
 - Steckbrief und Fenster legen einen History-Eintrag an (`pushOverlay`), damit die Zurück-Taste sie schließt.
+- Dino-Lexikon = Zeitreise: nach Trias/Jura/Kreide gruppiert (älteste zuerst) mit drei Sprungknöpfen; es werden immer alle gezeigt. Pokémon bleiben nach Nummer.
+- Updates laden auch nicht mitten in Memory oder Puzzle neu (`quizRunning`).
+- Tile-Farben mit `background-color` setzen (der Glanz-Verlauf liegt in `background-image`).
+- Testen mit echten Bildern: Wikimedia bremst viele Abrufe (429, `retry-after` beachten); für Durchläufe Ersatzbilder verwenden.
