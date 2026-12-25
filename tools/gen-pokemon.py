@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt pokemon.js aus der PokeAPI (https://pokeapi.co). Aufruf: python3 tools/gen-pokemon.py [max_nr] [cache_ordner]
+"""Erzeugt js/pokemon.js aus der PokeAPI (https://pokeapi.co). Aufruf: python3 tools/gen-pokemon.py [max_nr] [cache_ordner]
 Nur Fakten (Name, Typen, Größe, Gewicht, Farbe, Entwicklung); Bilder werden zur Laufzeit geladen, nicht gespeichert."""
 import json, subprocess, sys, os
 from concurrent.futures import ThreadPoolExecutor
@@ -40,7 +40,7 @@ for m in mons:
     m['next'] = [names[x['n']] for x in mons if x['from'] == m['n']]
 for m in mons:
     del m['from']
-with open('pokemon.js', 'w', encoding='utf-8') as f:
+with open('js/pokemon.js', 'w', encoding='utf-8') as f:
     f.write('// Automatisch erzeugt mit tools/gen-pokemon.py aus der PokeAPI. Nicht von Hand ändern.\n')
     f.write('const POKEMON=[\n' + ',\n'.join(json.dumps(m, ensure_ascii=False, separators=(',', ':')) for m in mons) + '\n];\n')
 print(len(mons), 'Pokémon geschrieben')
