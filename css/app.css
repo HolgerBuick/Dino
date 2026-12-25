@@ -74,6 +74,8 @@ body.w-poke .card h3{font-size:18px}
 body.w-poke .card .txt{padding:8px 10px 12px}
 body.w-poke .tag{font-size:12px;padding:2px 8px}
 .mcard .bk svg{width:1em;height:1em}
+/* Hochkant-Karten würden bei Dinos die Seiten abschneiden */
+body:not(.w-poke) .mcard .pic{background:#cfe9f7}body:not(.w-poke) .mcard .pic img{object-fit:contain}
 
 nav{position:sticky;top:0;z-index:5;background:var(--sand);padding:10px 0;border-bottom:3px solid var(--sand2)}
 nav .wrap{display:flex;gap:clamp(4px,1.5vw,8px)}
@@ -313,6 +315,7 @@ section.view.on{animation:enter .25s ease-out}
 .bar i{display:block;height:22px;border-radius:99px;background:#c9b98a;min-width:6px}
 .bar.d i{background:var(--accent)}
 .bar div>span{white-space:nowrap;flex:none}
+.bone h3{font-size:22px;color:var(--jungle);margin:0}.bone img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:16px;background:#fff;margin-top:10px}
 .credit{font-size:13px;color:#5b6b55;margin-top:16px}
 .credit a{color:var(--jungle)}
 .close{position:sticky;top:10px;float:right;margin:10px 10px -64px 0;z-index:2;background:#fff;color:var(--jungle);font-weight:800;font-size:28px;line-height:1;width:58px;height:58px;padding:0;border-radius:50%;box-shadow:0 3px 0 #c9b98a}

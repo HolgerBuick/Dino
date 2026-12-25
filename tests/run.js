@@ -106,6 +106,9 @@ const check = (ok, what) => { if (!ok) failed++; console.log(ok ? 'ok  ' : 'FEHL
   check((await p.$$eval('.erahead h3', e => e.map(x => x.textContent))).join() === 'Trias,Jura,Kreide' && await p.$$eval('#lexGrid .card', e => e.length) === 42, 'Zeitreise zeigt alle 42 Tiere');
   await click('#lexGrid [data-d="ptera"]');
   check(await p.$$eval('#panel .sp', e => e.some(x => x.dataset.say.includes('Seine Flügel waren zusammen bis 6 m breit'))), 'Flugsaurier-Text ist richtiges Deutsch');
+  await wait(800);
+  check(await p.evaluate(() => DINOS.every(d => d.art && d.art.u && d.art.by && d.art.lic)), 'jedes Tier hat eine Zeichnung mit Quellenangabe');
+  check(await p.$eval('#credit', e => e.textContent.startsWith('Zeichnung: ')) && await has('#bone:not([hidden]) img[src]'), 'Steckbrief zeigt Zeichnung mit Urheber und darunter das Skelett');
   await p.goBack(); await wait(200);
   check(!(await has('#sheet.on')) && await has('#v-lex.on'), 'Zurück-Taste schließt den Steckbrief');
   check(await p.evaluate(() => forSpeech('80 cm, 12 m, 5 t, 3 kg, 68 Mio. J.') === '80 Zentimeter, 12 Meter, 5 Tonnen, 3 Kilogramm, 68 Millionen Jahre'), 'Einheiten werden ausgesprochen');

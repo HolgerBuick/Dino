@@ -1,10 +1,10 @@
 // Service Worker: macht die App installierbar und offline nutzbar.
 // Die Bilder liegen separat in IndexedDB (siehe js/core.js).
-const V = 'dino-v29';
+const V = 'dino-v30';
 const FONTS = ['./fonts/fredoka.woff2', './fonts/nunito.woff2'];
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './css/app.css', './fonts/fonts.css', ...FONTS,
-  ...['pokemon', 'dinos', 'core', 'audio', 'nav', 'lexikon', 'album', 'quiz', 'memory', 'puzzle', 'duell', 'eltern', 'update', 'start'].map(n => `./js/${n}.js`)];
+  ...['pokemon', 'dinos', 'core', 'art', 'szene', 'audio', 'nav', 'lexikon', 'album', 'quiz', 'memory', 'puzzle', 'duell', 'eltern', 'update', 'start'].map(n => `./js/${n}.js`)];
 
 self.addEventListener('install', e => {
   // cache:'reload' holt jede Datei frisch vom Server, nicht aus dem Browser-Zwischenspeicher

@@ -23,7 +23,7 @@ const TEXTS={
  dino:{title:'Dino-Entdecker',ico:'🦕',back:'🦕',hero:'trex',lexH:'Dino-Lexikon',
   heroSay:'Hallo! Willkommen beim Dino-Entdecker. Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Duell, Memory und Puzzle. Tippe immer auf den orangen Lautsprecher, dann lese ich dir alles vor.',
   heroP:'Reise 200 Millionen Jahre zurück! Lerne die Dinosaurier kennen, rate im Quiz, sammle Sticker und spiele Duell, Memory und Puzzle.',
-  lic:'Bilder: Wikipedia & Wikimedia Commons, nur frei lizenzierte Bilder. Urheber und Lizenz stehen im Steckbrief unter „Bildquelle“.',
+  lic:'Zeichnungen und Fotos: Wikimedia Commons und Wikipedia, nur frei lizenzierte Bilder. Urheber und Lizenz stehen im Steckbrief.',
   lexSay:'Dino-Lexikon. Tippe auf einen Dino, dann erzähle ich dir etwas über ihn.',lexLead:'Tippe auf einen Dino, um seinen Steckbrief zu sehen.',
   quizH:'Dino-Quiz',quizSay:'Dino-Quiz. Ich stelle dir 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker! Tippe auf den Lautsprecher, wenn du die Frage nochmal hören willst.',
   quizLead:'Beantworte 8 Fragen. Für jede richtige Antwort bekommst du einen Sticker!',
@@ -90,9 +90,7 @@ async function lookup(title){
   return null;
 }
 // Pokémon-Bild: laden, auf 384 px verkleinern und auf die Hintergrundfarbe setzen (spart Platz, Puzzle sieht besser aus)
-async function pokeBlob(d){
-  const r=await fetch(d.img);if(!r.ok)throw 0;
-  const src=await r.blob();
+async function pokeBlob(d,src){
   const u=URL.createObjectURL(src);
   const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
   if(!im){URL.revokeObjectURL(u);return src}
@@ -102,36 +100,53 @@ async function pokeBlob(d){
   g.drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);
   return await new Promise(res=>cv.toBlob(b=>res(b||src),'image/jpeg',.88));
 }
+// Bild aus dem Netz holen und im Gerät speichern; null, wenn das nicht geht
+async function fetchImg(key,src,meta,work){
+  const r=await fetch(src);if(!r.ok)throw 0;
+  let blob=await r.blob();if(work)blob=await work(blob);
+  const rec={blob,...meta,at:Date.now()};
+  try{await dbPut(key,rec)}catch(e){}
+  urls[key]=URL.createObjectURL(blob);credits[key]=rec;storeSoon();
+  return urls[key];
+}
+// Das Foto aus der Wikipedia (bei Dinos meist das Skelett)
+async function wikiImg(key,d){
+  const info=await lookup(d.wiki);
+  if(!info)return null;
+  try{return await fetchImg(key,info.src,{file:info.file,wiki:info.wiki})}
+  catch(e){credits[key]={file:info.file,wiki:info.wiki};return info.src}
+}
 function imgFor(id){
   if(urls[id])return Promise.resolve(urls[id]);
   if(pending[id])return pending[id];
-  const d=byId[id];
+  const d=byId[id],art=d.art&&d.art.f;
   pending[id]=(async()=>{
+    let old=null;
     try{const rec=await dbGet(id);
-      if(rec&&rec.blob){urls[id]=URL.createObjectURL(rec.blob);credits[id]=rec;return urls[id];}
+      if(rec&&rec.blob){
+        if(!art||rec.art===art){urls[id]=URL.createObjectURL(rec.blob);credits[id]=rec;return urls[id];}
+        old=rec; // noch das frühere Bild: ersetzen, sobald es geht
+      }
     }catch(e){}
-    if(!navigator.onLine)return null;
+    const useOld=()=>{if(!old)return null;urls[id]=URL.createObjectURL(old.blob);credits[id]=old;return urls[id]};
+    if(!navigator.onLine)return useOld();
     if(d.img){
-      try{const blob=await pokeBlob(d);const rec={blob,poke:1,at:Date.now()};
-        try{await dbPut(id,rec)}catch(e){}
-        urls[id]=URL.createObjectURL(blob);credits[id]=rec;storeSoon();return urls[id];
-      }catch(e){credits[id]={poke:1};return d.img}
+      try{return await fetchImg(id,d.img,{poke:1},b=>pokeBlob(d,b))}catch(e){credits[id]={poke:1};return d.img}
     }
-    const info=await lookup(d.wiki);
-    if(!info)return null;
-    try{
-      const r=await fetch(info.src);if(!r.ok)throw 0;
-      const blob=await r.blob();
-      const rec={blob,file:info.file,wiki:info.wiki,at:Date.now()};
-      try{await dbPut(id,rec)}catch(e){}
-      urls[id]=URL.createObjectURL(blob);credits[id]=rec;storeSoon();
-      return urls[id];
-    }catch(e){
-      credits[id]={file:info.file,wiki:info.wiki};
-      return info.src;
+    if(art){
+      const wiki=`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(art.replace(/ /g,'_'))}`;
+      try{return await fetchImg(id,d.art.u,{art,file:art,wiki},b=>sceneBlob(d,b))}catch(e){return useOld()||wikiImg(id,d)}
     }
+    return wikiImg(id,d);
   })().finally(()=>{delete pending[id]});
   return pending[id];
+}
+// Skelett-Foto für den Steckbrief (nur Dinos mit Zeichnung)
+async function boneFor(id){
+  const key=id+'_skelett';
+  if(urls[key])return urls[key];
+  try{const rec=await dbGet(key);if(rec&&rec.blob){urls[key]=URL.createObjectURL(rec.blob);credits[key]=rec;return urls[key]}}catch(e){}
+  return navigator.onLine?wikiImg(key,byId[id]):null;
 }
 // Bilder erst laden, wenn sie (fast) auf dem Bildschirm sind – wichtig bei vielen Pokémon
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);loadInto(e.target)}}),{rootMargin:'400px'}):null;

@@ -4,7 +4,7 @@ Lern-App für Kinder, die noch nicht lesen können: Lexikon mit Zeitreise, Quiz,
 
 Online: https://holgerbuick.github.io/Dino/
 
-Enthält zwei Welten: Dinosaurier (Bilder von Wikipedia/Wikimedia Commons) und Pokémon (Daten aus der PokeAPI, Bilder aus dem PokéAPI-Sprites-Projekt; Pokémon © Nintendo, Game Freak, Creatures). Schriften Fredoka und Nunito unter der SIL Open Font License (`fonts/`).
+Enthält zwei Welten: Dinosaurier (frei lizenzierte Lebend-Zeichnungen und Skelett-Fotos von Wikimedia Commons/Wikipedia; Urheber und Lizenz im Steckbrief) und Pokémon (Daten aus der PokeAPI, Bilder aus dem PokéAPI-Sprites-Projekt; Pokémon © Nintendo, Game Freak, Creatures). Schriften Fredoka und Nunito unter der SIL Open Font License (`fonts/`).
 
 ## Aufbau
 | Ordner/Datei | Inhalt |

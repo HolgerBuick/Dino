@@ -21,6 +21,12 @@
 - Pokémon und alle Bilder gehören Nintendo/Game Freak/Creatures; das ist ein privates Lern-Projekt. Der Hinweis steht auf der Startseite.
 - Neue Pokémon: Zahl im Aufruf von `gen-pokemon.py` erhöhen und `js/pokemon.js` neu erzeugen; ggf. `APP_VERSION` und `V` in `sw.js` erhöhen.
 
+## Zeichnungen der lebenden Dinos
+- `js/art.js`: je Tier eine frei lizenzierte Lebend-Zeichnung aus Wikimedia Commons (`f` Datei, `u` Adresse, `by`/`lic` Quellenangabe – Pflicht bei CC). Immer dieselbe Tierart zeigen und das Bild vorher ansehen.
+- `js/szene.js` stellt das Tier vor eine selbst gezeichnete Landschaft (Land/Meer/Luft) und speichert ein quadratisches JPEG; die Datei wird nicht im Repository abgelegt. Ändert sich `f`, laden die Geräte das neue Bild; ändert sich nur die Landschaft, bleiben gespeicherte Bilder.
+- Skelett-Foto (Wikipedia) steht als zweites Bild im Steckbrief (Speicherschlüssel `<id>_skelett`).
+- Wikimedia bremst viele Abrufe (429): Such- und Prüfläufe langsam machen.
+
 ## Fortschritt schützen
 - Album und Gold stehen in localStorage (`dino-album`, `dino-gold`, `poke-album`, `poke-gold`) und zusätzlich als Kopie unter dem Schlüssel `__progress` in der IndexedDB. Beim Start wird die Kopie zurückgeholt, falls localStorage leer geworden ist.
 - Start → 🔒 Sicherung: Eltern speichern den Fortschritt als JSON-Datei und laden ihn wieder. Laden führt zusammen und löscht nie etwas.

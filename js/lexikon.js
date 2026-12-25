@@ -47,6 +47,12 @@ function openPoke(d){
   speak(d.name+'. '+d.short,$('#panel .sp'));
   $('#closeBtn').focus();
 }
+// Quellenangabe; bei Zeichnungen mit Urheber, Lizenz und dem Hinweis auf die Bearbeitung
+function creditHTML(c,art){
+  const file=`<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.file.replace(/_/g,' '))}</a>`;
+  if(art)return`Zeichnung: ${esc(art.by)} · ${esc(art.lic)} · ${file} (Wikimedia Commons). Hintergrund ergänzt.`;
+  return`Bildquelle: ${file} (Wikimedia Commons, Urheber &amp; Lizenz dort) · <a href="${esc(c.wiki)}" target="_blank" rel="noopener">Wikipedia-Artikel</a>`;
+}
 function openDino(id){
   const d=byId[id];if(d.kind==='poke')return openPoke(d);
   const max=Math.max(d.len,12);
@@ -64,12 +70,14 @@ function openDino(id){
     <div class="size"><div class="withsp">${spBtn(sizeTxt,'sm')}<h3>📏 Wie groß war er?</h3></div>${bars}<p style="margin:8px 0 0">⚖️ Gewicht: <b>${esc(d.wt)}</b></p></div>
     <h3 class="facts-h">💡 Schon gewusst?</h3>
     <ul class="facts">${d.facts.map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
+    ${d.art?`<div class="bone" id="bone" data-id="${d.id}" hidden><div class="withsp">${spBtn('Das hat man von ihm gefunden: Knochen und Versteinerungen.','sm')}<h3>🦴 Das hat man gefunden</h3></div><img alt="Skelett oder Versteinerung von ${esc(d.name)}"><div class="credit"></div></div>`:''}
     <div class="credit" id="credit" data-id="${d.id}"></div>
   </div>`;
   $('#sheet').classList.add('on');document.body.style.overflow='hidden';pushOverlay();
   hydrate($('#panel'));
-  imgFor(id).then(()=>{const c=credits[id],cr=$('#credit');if(c&&c.file&&cr&&cr.dataset.id===id){cr.innerHTML=
-`Bildquelle: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.file.replace(/_/g,' '))}</a> (Wikimedia Commons, Urheber &amp; Lizenz dort) · <a href="${esc(c.wiki)}" target="_blank" rel="noopener">Wikipedia-Artikel</a>`}});
+  imgFor(id).then(()=>{const c=credits[id],cr=$('#credit');if(c&&c.file&&cr&&cr.dataset.id===id)cr.innerHTML=creditHTML(c,c.art&&d.art)});
+  if(d.art)boneFor(id).then(u=>{const b=$('#bone');if(!u||!b||b.dataset.id!==id)return;b.querySelector('img').src=u;b.hidden=false;
+    const c=credits[id+'_skelett'];if(c&&c.file)b.querySelector('.credit').innerHTML=creditHTML(c)});
   $('#closeBtn').addEventListener('click',closeSheet);
   speak(d.name+'. '+d.short,$('#panel .sp'));
   $('#closeBtn').focus();
