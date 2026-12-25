@@ -193,7 +193,9 @@ body.w-poke .qpic{aspect-ratio:auto;height:min(32vh,300px)}
 .opt{display:flex;align-items:center;gap:10px}
 .opt>[data-o]{flex:1}
 .opts button[data-o]{background:var(--sand);color:var(--ink);font-size:20px;font-weight:800;padding:12px 14px;border:4px solid var(--sand2);text-align:left;display:flex;align-items:center;gap:12px}
-.opts button[data-o] .oi{font-size:40px;line-height:1}
+.opts button[data-o] .oi{font-size:40px;line-height:1;flex:none}
+.opts button[data-o]{overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:420px){.opts:not(.pics) button[data-o]{font-size:18px;gap:8px;padding:12px 10px}}
 .opts button.right{background:#c9f0c3;border-color:var(--plant)}
 .opts button.wrong{background:#ffd0c6;border-color:var(--meat)}
 .opts.pics{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
@@ -326,6 +328,15 @@ nav button{overflow:hidden}
 .ladder{display:flex;justify-content:center;gap:6px;font-size:28px;margin:6px 0}
 .ladder span{opacity:.3;filter:grayscale(1)}.ladder span.ok{opacity:1;filter:none}
 .ladder span.cur{opacity:1;filter:none;background:var(--sand2);border-radius:50%;padding:0 4px}
+.qpic.zoom img{transform:scale(3.2);transition:opacity .5s,transform 1.2s ease-in-out}
+.qpic.zoom.open img{transform:none}
+.zoomico{position:absolute;left:8px;top:4px;z-index:1;font-size:40px;pointer-events:none}
+.bigcry{display:block;margin:0 auto 14px;background:var(--sand2);font-size:64px;line-height:1;padding:12px 40px;box-shadow:0 5px 0 #c9b98a}
+.memtop{display:flex;align-items:center;gap:8px;flex:1}
+.pl{font:700 24px/1 Fredoka,sans-serif;background:#fff;border:4px solid var(--sand2);border-radius:16px;padding:8px 10px;color:var(--jungle);white-space:nowrap}
+.pl.turn{border-color:var(--accent);background:var(--sand2);transform:scale(1.1)}
+#memMode{margin-left:auto;flex:none;background:#fff;font-size:26px;width:58px;padding:0;box-shadow:0 4px 0 #c9b98a}
+#memMode[aria-pressed=true]{background:var(--jungle);box-shadow:0 4px 0 #0f2a16}
 @media(max-height:700px){.dcard .pic,.dback{aspect-ratio:3/2;font-size:44px}.dbtns{gap:6px;margin-top:8px}}
 </style>
 <section class="view" id="v-duel">
@@ -670,11 +681,18 @@ function roar(d){
   }catch(e){}
 }
 let cryAudio=null;
+const cryUrl=d=>`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${d.num}.ogg`;
+// Im Quiz darf bei einem Fehler nicht der Name gesagt werden (das wäre die Lösung)
+function quizCry(q){
+  try{speechSynthesis.cancel()}catch(e){}stopTalk();
+  const fail=()=>speak('Der Ruf lädt gerade nicht. Rate einfach!');
+  try{if(cryAudio)cryAudio.pause();cryAudio=new Audio(cryUrl(byId[q.ans]));cryAudio.volume=.6;cryAudio.play().catch(fail)}catch(e){fail()}
+}
 function playCry(d,btn){
   try{speechSynthesis.cancel()}catch(e){}stopTalk();
   if(btn){btn.classList.remove('on');void btn.offsetWidth;btn.classList.add('on')}
   if(d.kind!=='poke')return roar(d);
-  try{if(cryAudio)cryAudio.pause();cryAudio=new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${d.num}.ogg`);cryAudio.volume=.6;
+  try{if(cryAudio)cryAudio.pause();cryAudio=new Audio(cryUrl(d));cryAudio.volume=.6;
     cryAudio.play().catch(()=>speak(d.name+'!'))}catch(e){speak(d.name+'!')}
 }
 const cryBtn=d=>`<button class="btn soft cry" data-cry="${d.id}" aria-label="${d.kind==='poke'?'Ruf':'Brüllen'}"><span class="ci">${d.kind==='poke'?'📣':'🦖'}</span>${d.kind==='poke'?'Ruf':'Brüllen'}</button>`;
@@ -701,7 +719,8 @@ function navGo(v){
   // Nochmal auf Quiz drücken = nächste Frage (bzw. neues Quiz am Ende)
   if(v==='quiz'&&quiz&&$('#v-quiz').classList.contains('on')){
     if(quiz.i>=quiz.qs.length-1&&quiz.answered||quiz.i>=quiz.qs.length)startQuiz();
-    else{quiz.i++;quiz.answered=false;renderQ()}
+    else if(quiz.answered){quiz.i++;quiz.answered=false;renderQ()}
+    else{const q=quiz.qs[quiz.i];q.t==='cry'?quizCry(q):speak(qSpeech(q),$('#quizBox .sp.lg'))} // offene Frage nochmal
     scrollTo(0,0);return;
   }
   show(v,true);
@@ -754,7 +773,7 @@ function openPoke(d){
     <ul class="facts">${[...d.facts.slice(0,2),d.typTxt].map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
     <div class="credit">Bild: PokéAPI-Sprites (offizielles Artwork). Pokémon © Nintendo, Game Freak, Creatures.</div>
   </div>`;
-  $('#sheet').classList.add('on');document.body.style.overflow='hidden';
+  $('#sheet').classList.add('on');document.body.style.overflow='hidden';pushOverlay();
   hydrate($('#panel'));
   $('#closeBtn').addEventListener('click',closeSheet);
   speak(d.name+'. '+d.short,$('#panel .sp'));
@@ -777,7 +796,7 @@ function openDino(id){
     <ul class="facts">${d.facts.map(f=>`<li>${spBtn(f,'sm')}<span>${esc(f)}</span></li>`).join('')}</ul>
     <div class="credit" id="credit" data-id="${d.id}"></div>
   </div>`;
-  $('#sheet').classList.add('on');document.body.style.overflow='hidden';
+  $('#sheet').classList.add('on');document.body.style.overflow='hidden';pushOverlay();
   hydrate($('#panel'));
   imgFor(id).then(()=>{const c=credits[id],cr=$('#credit');if(c&&c.file&&cr&&cr.dataset.id===id){cr.innerHTML=
 `Bildquelle: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.file.replace(/_/g,' '))}</a> (Wikimedia Commons, Urheber &amp; Lizenz dort) · <a href="${esc(c.wiki)}" target="_blank" rel="noopener">Wikipedia-Artikel</a>`}});
@@ -785,7 +804,16 @@ function openDino(id){
   speak(d.name+'. '+d.short,$('#panel .sp'));
   $('#closeBtn').focus();
 }
-function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}stopTalk()}
+function closeSheet(){
+  const was=$('#sheet').classList.contains('on');
+  $('#sheet').classList.remove('on');document.body.style.overflow='';try{speechSynthesis.cancel()}catch(e){}stopTalk();
+  if(was)popOverlay();
+}
+// Die Zurück-Taste (bzw. Wischgeste) schließt das offene Fenster, statt die App zu verlassen
+let popping=false;
+const pushOverlay=()=>{if(!(history.state&&history.state.o))history.pushState({o:1},'')};
+function popOverlay(){if(!popping&&history.state&&history.state.o){popping=true;history.back()}}
+window.addEventListener('popstate',()=>{popping=false;closeSheet();closeDlg()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
@@ -883,6 +911,20 @@ async function shadowOf(d){
     g.putImageData(D,0,0);return shadows[d.id]=cv.toDataURL('image/png');
   }catch(e){return null}
 }
+// Lupe: nur ein Ausschnitt ist zu sehen, nach der Antwort zoomt das Bild heraus
+function zoomQ(L,ico){
+  if(L.length<3)return null;
+  const d=pickD(L),opts=shuffle([d,...shuffle(L.filter(x=>x!==d)).slice(0,2)]);
+  return{t:'zoom',q:'Wer ist unter der Lupe?',say:`Wer ist unter der Lupe? Ist es ${opts.map(o=>o.name).join(', oder ')}?`,
+    pics:[d],at:[35+Math.random()*30,35+Math.random()*30],opts:opts.map(o=>({v:o.id,l:o.name,i:ico(o),s:o.name})),ans:d.id,sub:d.id,info:`Das ist ${d.name}!`};
+}
+// Ruf-Rätsel (nur Pokémon, braucht Netz und ogg): hören und das richtige Bild antippen
+const canCry=()=>navigator.onLine&&!!new Audio().canPlayType('audio/ogg; codecs=vorbis');
+function cryQ(L){
+  if(!canCry()||L.length<3)return null;
+  const d=pickD(L),opts=shuffle([d,...shuffle(L.filter(x=>x!==d)).slice(0,2)]);
+  return{t:'cry',q:'Wer ruft da?',say:'Wer ruft da? Hör genau hin und tippe auf das richtige Bild.',pics:[],opts:opts.map(o=>({v:o.id,d:o})),ans:d.id,sub:d.id,info:`Das war ${d.name}!`};
+}
 // Ausgraben: Das Bild liegt unter Sand und wird mit dem Finger freigewischt
 function digQ(L,ico){
   if(L.length<3)return null;
@@ -918,7 +960,9 @@ function sortQ(L,key,unit){
 function makeQPoke(){
   const L=ITEMS;
   for(let tries=0;tries<40;tries++){
-    const t=pick(['pic','pic','type','type','size','weight','shadow','shadow','sort','dig','dig']);
+    const t=pick(['pic','pic','type','type','size','weight','shadow','shadow','sort','dig','dig','zoom','cry','cry']);
+    if(t==='zoom'){const q=zoomQ(L.filter(okImg),o=>TYPE_INFO[o.types[0]][0]);if(q)return q;continue}
+    if(t==='cry'){const q=cryQ(L.filter(okImg));if(q)return q;continue}
     if(t==='dig'){const q=digQ(L.filter(okImg),o=>TYPE_INFO[o.types[0]][0]);if(q)return q;continue}
     if(t==='sort'){const q=sortQ(L.filter(okImg),'h');if(q)return q;continue}
     if(t==='shadow'){
@@ -948,7 +992,7 @@ function makeQPoke(){
 }
 function makeQ(){
   if(world==='poke')return makeQPoke();
-  const types=['food','era','dino','size','pic','pic','sort','dig','dig'];
+  const types=['food','era','dino','size','pic','pic','sort','dig','dig','zoom','zoom'];
   for(let tries=0;tries<20;tries++){
     const t=pick(types);
     if(t==='pic'){
@@ -958,6 +1002,7 @@ function makeQ(){
     }
     if(t==='sort'){const q=sortQ(DINOS.filter(d=>urls[d.id]),'len');if(q)return q;continue}
     if(t==='food')return foodQ(pickD(DINOS));
+    if(t==='zoom'){const q=zoomQ(DINOS.filter(d=>urls[d.id]),o=>FOODICO[o.food]);if(q)return q;continue}
     if(t==='dig'){const q=digQ(DINOS.filter(d=>urls[d.id]),o=>FOODICO[o.food]);if(q)return q;continue}
     if(t==='era'){const d=pickD(DINOS.filter(x=>x.dino));
       return{t,q:`In welcher Zeit lebte ${d.name}?`,pics:[d],opts:O_ERA,ans:d.era,sub:d.id,info:`${d.name} lebte in der ${d.era}zeit, vor etwa ${d.from} Millionen Jahren.`}}
@@ -997,7 +1042,7 @@ function renderQ(){
   }
   const q=quiz.qs[quiz.i];quiz.order=[];
   const picQ=!!q.opts[0].d;
-  const pics=q.t==='shadow'?`<div class="pic qpic" id="shadowPic" style="--c:${q.pics[0].c}"><img alt="Schatten"></div>`:q.t==='dig'?`<div class="digwrap">${picHTML(q.pics[0],'qpic').replace(/alt="[^"]*"/,'alt="Verstecktes Bild"')}<canvas class="sand" width="640" height="400" aria-label="Sand"></canvas></div>`:q.pics.length?picHTML(q.pics[0],'qpic'):'';
+  const pics=q.t==='shadow'?`<div class="pic qpic" id="shadowPic" style="--c:${q.pics[0].c}"><img alt="Schatten"></div>`:q.t==='dig'?`<div class="digwrap">${picHTML(q.pics[0],'qpic').replace(/alt="[^"]*"/,'alt="Verstecktes Bild"')}<canvas class="sand" width="640" height="400" aria-label="Sand"></canvas></div>`:q.t==='cry'?'<button class="bigcry" data-qcry aria-label="Ruf nochmal hören">📣</button>':q.t==='zoom'?`<div class="digwrap"><span class="zoomico">🔍</span>${picHTML(q.pics[0],'qpic zoom').replace(/alt="[^"]*"/,'alt="Ausschnitt"')}</div>`:q.pics.length?picHTML(q.pics[0],'qpic'):'';
   const opts=picQ?shuffle(q.opts).map(o=>`<button data-o="${esc(o.v)}" aria-label="${esc(o.d.name)}">${picHTML(o.d)}<span>${esc(o.d.name)}</span></button>`).join('')
     :q.opts.map(o=>`<div class="opt">${spBtn(o.s||o.l,'sm')}<button data-o="${esc(o.v)}"><span class="oi">${o.i}</span>${esc(o.l)}</button></div>`).join('');
   box.innerHTML=`<div class="qhead"><div class="qleft"><span class="dots" aria-label="Frage ${quiz.i+1} von ${quiz.qs.length}">${quiz.qs.map((_,k)=>`<i class="${k<quiz.i?'done':k===quiz.i?'cur':''}"></i>`).join('')}</span><span><span class="stars">${'★'.repeat(quiz.score)}${'☆'.repeat(quiz.qs.length-quiz.score)}</span> <span class="streak">${'🔥'.repeat(Math.min(quiz.streak,3))}</span></span></div><span class="fbi" id="qmark"></span><button class="btn arrow" id="next" style="visibility:hidden" aria-label="Weiter">➡️</button></div>
@@ -1006,6 +1051,10 @@ function renderQ(){
     <div class="fb" id="fb"></div>`;
   hydrate(box);
   if(q.t==='dig')setupSand(box.querySelector('.sand'));
+  if(q.t==='zoom')box.querySelector('.qpic img').style.transformOrigin=q.at[0]+'% '+q.at[1]+'%';
+  if(q.t==='cry'){const b=box.querySelector('[data-qcry]');b.addEventListener('click',()=>quizCry(q));
+    // erst die Frage vorlesen, dann den Ruf spielen
+    setTimeout(()=>{if(b.isConnected&&!quiz.answered&&$('#v-quiz').classList.contains('on'))quizCry(q)},3800)}
   if(q.t==='shadow')shadowOf(q.pics[0]).then(u=>{const im=box.querySelector('#shadowPic img');if(!im||quiz.answered)return;
     if(u){im.src=u;im.classList.add('on')}else imgFor(q.pics[0].id).then(v=>{if(v&&!quiz.answered&&im.isConnected){im.src=v;im.classList.add('on')}})});
   speak(qSpeech(q),box.querySelector('.sp.lg'));
@@ -1034,6 +1083,7 @@ function renderQ(){
     tone(ok);
     box.querySelector('.qhead .streak').textContent='🔥'.repeat(quiz.streak?(quiz.streak-1)%3+1:0);
     if(q.t==='dig')box.querySelector('.sand').classList.add('gone');
+    if(q.t==='zoom')box.querySelector('.qpic').classList.add('open');
     box.querySelector('.qhead .stars').textContent='★'.repeat(quiz.score)+'☆'.repeat(quiz.qs.length-quiz.score);
     const fbTxt=(ok?'Richtig! ':'Leider falsch. ')+q.info+(isNew?' Juhu, ein neuer Sticker für dein Album!':'')+(egg?` Drei richtig hintereinander! Ein Überraschungs-${world==='poke'?'Ball':'Ei'}! Tippe dreimal darauf!`:'');
     $('#fb').innerHTML=`<div class="withsp">${spBtn(fbTxt,'sm')}<div><span class="fbi">${ok?'✅':'❌'}</span><b style="color:${ok?'var(--plant)':'var(--meat)'}">${ok?'Richtig!':'Leider falsch.'}</b> ${esc(q.info)}</div></div>${isNew?`<div class="newstk">${picHTML(byId[q.sub])}⭐ Neu im Album!</div>`:''}`;
@@ -1062,15 +1112,27 @@ function renderMemory(){
     box.innerHTML=`<div class="gamemsg"><div class="endico">🃏</div><div class="withsp" style="justify-content:center">${spBtn(t)}<b>${T.memNoneB}</b></div>
       <div class="qfoot" style="justify-content:center"><button class="btn" id="memQuiz"><span class="ico">⭐</span>Album</button></div></div>`;
     $('#memQuiz').addEventListener('click',()=>show('album',true));
-    mem=null;return;
+    mem=null;memHead();return;
   }
   // Alle freigeschalteten (gepuzzelten) Dinos spielen mit, höchstens 12 Paare
   const ids=shuffle(have).slice(0,MEM_MAX);const pairs=ids.length;
-  mem={cards:shuffle([...ids,...ids]),open:[],found:0,lock:false,won:false,key:memKey()};
+  mem={cards:shuffle([...ids,...ids]),open:[],found:0,lock:false,won:false,key:memKey(),turn:0,pts:[0,0]};
   const cols=pairs<=2?2:pairs===3?3:4,rows=Math.ceil(pairs*2/cols);
   box.innerHTML=`<div class="memgrid" style="--cols:${cols};--rows:${rows}">${mem.cards.map((id,i)=>`<button class="mcard" data-mc="${i}" aria-label="Karte ${i+1}"><div class="in"><div class="bk">${T.back}</div><div class="fr">${picHTML(byId[id])}</div></div></button>`).join('')}</div><div id="memMsg"></div>`;
-  hydrate(box);
+  hydrate(box);memHead();
 }
+// Kopfzeile: allein steht die Überschrift da, zu zweit die Punkte beider Spieler
+const PLAYERS=[['🦊','Der Fuchs'],['🐼','Der Panda']];
+let memDuo=false;
+function memHead(){
+  const pts=mem?mem.pts:[0,0],turn=mem?mem.turn:0;
+  $('#memHead').innerHTML=spBtn(T.memSay)+`<div class="memtop">${memDuo?PLAYERS.map(([i,n],k)=>`<span class="pl ${k===turn?'turn':''}" aria-label="${n}: ${pts[k]}">${i} ${pts[k]}</span>`).join(''):`<h2>${T.memH}</h2>`}<button id="memMode" aria-pressed="${memDuo}" aria-label="Zu zweit spielen">👥</button></div>`;
+}
+$('#memHead').addEventListener('click',e=>{
+  if(!e.target.closest('#memMode'))return;
+  memDuo=!memDuo;renderMemory();
+  speak(memDuo?'Zu zweit! Der Fuchs fängt an. Wer ein Paar findet, darf nochmal.':'Allein spielen.');
+});
 $('#memBox').addEventListener('click',e=>{
   if(e.target.closest('#memAgain')){renderMemory();speak('Neues Spiel!');return}
   const c=e.target.closest('[data-mc]');if(!c||!mem||mem.lock||c.classList.contains('up'))return;
@@ -1078,15 +1140,19 @@ $('#memBox').addEventListener('click',e=>{
   if(mem.open.length<2)return;
   const [a,b]=mem.open;const ia=mem.cards[+a.dataset.mc],ib=mem.cards[+b.dataset.mc];
   if(ia===ib){
-    mem.open=[];mem.found++;a.classList.add('found');b.classList.add('found');tone(true);
+    mem.open=[];mem.found++;mem.pts[mem.turn]++;memHead();a.classList.add('found');b.classList.add('found');tone(true);
     if(mem.found===mem.cards.length/2){
-      mem.won=true;const t='Super! Du hast alle Paare gefunden!';
-      $('#memMsg').innerHTML=`<div class="gamemsg"><div class="endico">🏆</div><div class="withsp" style="justify-content:center">${spBtn(t)}<b>Alle Paare gefunden!</b></div><div class="qfoot" style="justify-content:center"><button class="btn" id="memAgain"><span class="ico">🔄</span>Nochmal</button></div></div>`;
+      mem.won=true;
+      const [p0,p1]=mem.pts,win=p0===p1?-1:p0>p1?0:1;
+      const t=!memDuo?'Super! Du hast alle Paare gefunden!':win<0?`Unentschieden! Beide haben ${p0} Paare.`:`${PLAYERS[win][1]} gewinnt mit ${mem.pts[win]} Paaren!`;
+      const head=!memDuo?'Alle Paare gefunden!':win<0?'🤝 Unentschieden!':`${PLAYERS[win][0]} gewinnt!`;
+      $('#memMsg').innerHTML=`<div class="gamemsg"><div class="endico">🏆</div><div class="withsp" style="justify-content:center">${spBtn(t)}<b>${head}</b></div><div class="qfoot" style="justify-content:center"><button class="btn" id="memAgain"><span class="ico">🔄</span>Nochmal</button></div></div>`;
       speak(t,$('#memMsg .sp'));confetti();
     }else speak(byId[ia].name);
   }else{
     const m=mem;m.lock=true;
-    setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');m.open=[];m.lock=false},1100);
+    setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');m.open=[];m.lock=false;
+      if(memDuo&&mem===m){m.turn=1-m.turn;memHead();speak(PLAYERS[m.turn][1]+' ist dran!')}},1100);
   }
 });
 
@@ -1226,7 +1292,7 @@ function duelPick(k){
   hydrate(foe);
   if(res){(res>0?me:foe).classList.add('win');(res>0?foe:me).classList.add('lose')}
   const winner=res>0?d:f;
-  const say=(res?`${winner.name} ist ${a.win}! ${res>0?'Punkt für dich!':'Punkt für den Gegner.'}`:'Gleich stark! Kein Punkt.')+` ${d.name}: ${a.t(d).replace('Mio. J.','Millionen Jahre')}. ${f.name}: ${a.t(f).replace('Mio. J.','Millionen Jahre')}.`;
+  const say=(x===y&&res>0?'Gleich stark, aber dein goldener Rahmen gewinnt!':res?`${winner.name} ist ${a.win}! ${res>0?'Punkt für dich!':'Punkt für den Gegner.'}`:'Gleich stark! Kein Punkt.')+` ${d.name}: ${a.t(d).replace('Mio. J.','Millionen Jahre')}. ${f.name}: ${a.t(f).replace('Mio. J.','Millionen Jahre')}.`;
   $('#dBtns').remove();
   $('#duelBox .dscore').outerHTML=dscoreHTML();
   if(res)tone(res>0);else tick(500);
@@ -1257,8 +1323,8 @@ $('#duelBox').addEventListener('click',e=>{
 
 /* ---------- Teilen & Installieren ---------- */
 const APP_URL='https://holgerbuick.github.io/Dino/';
-function openDlg(html){$('#dlgBody').innerHTML=html;$('#dlg').classList.add('on');document.body.style.overflow='hidden';$('#dlgClose').focus()}
-function closeDlg(){$('#dlg').classList.remove('on');if(!$('#sheet').classList.contains('on'))document.body.style.overflow=''}
+function openDlg(html){$('#dlgBody').innerHTML=html;$('#dlg').classList.add('on');document.body.style.overflow='hidden';pushOverlay();$('#dlgClose').focus()}
+function closeDlg(){const was=$('#dlg').classList.contains('on');$('#dlg').classList.remove('on');if(!$('#sheet').classList.contains('on'))document.body.style.overflow='';if(was)popOverlay()}
 $('#dlgClose').addEventListener('click',closeDlg);
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
@@ -1337,7 +1403,7 @@ window.addEventListener('online',showNet);window.addEventListener('offline',show
 
 /* ---------- Updates ---------- */
 // Bei jeder Änderung an der App APP_VERSION erhöhen (und V in sw.js), sonst merkt das Spiel das Update nicht.
-const APP_VERSION='2026-12-25.1';
+const APP_VERSION='2026-12-25.2';
 let updateReady=false,lastCheck=0;
 const quizRunning=()=>quiz&&quiz.i<quiz.qs.length&&$('#v-quiz').classList.contains('on')
   ||duel&&!duel.over&&$('#v-duel').classList.contains('on');
@@ -1382,7 +1448,7 @@ function applyWorld(w){
   $('#lexHead').innerHTML=spBtn(T.lexSay)+`<h2>${T.lexH}</h2>`;
   $('#quizHead').innerHTML=spBtn(T.quizSay)+`<h2>${T.quizH}</h2>`;
   updTiles();
-  $('#memHead').innerHTML=spBtn(T.memSay)+`<h2>${T.memH}</h2>`;
+  memHead();
   $('#quizBox').innerHTML='';$('#duelBox').innerHTML='';
   $('#duelHead').innerHTML=spBtn(T.duelSay)+`<h2>${T.duelH}</h2>`;
   document.querySelector('nav [data-v="duel"]').dataset.name=T.duelH;

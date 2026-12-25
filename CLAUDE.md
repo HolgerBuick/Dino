@@ -25,7 +25,7 @@
 - Album zeigt Pokale für 5/10/20/… Sticker (`trophySteps`); ein neuer Pokal wird am Quiz-Ende gefeiert.
 
 ## Aussehen (Stand Dez. 2026)
-- Startseite: vier große bunte Spiel-Kacheln (`.tile[data-go]`); Bilder speichern, Teilen, Installieren, Sicherung und Lizenz stecken im zugeklappten Bereich „👪 Für Eltern“ (`details.parents`).
+- Startseite: große bunte Spiel-Kacheln (`.tile[data-go]`: vier im Raster, Duell darunter in voller Breite) über dem Erklärtext; Bilder speichern, Teilen, Installieren, Sicherung und Lizenz stecken im zugeklappten Bereich „👪 Für Eltern“ (`details.parents`).
 - Überschriften ohne Erklärtext: Erklärt wird über den Lautsprecher. Das Album zeigt groß „⭐ n / gesamt“.
 - CSS-Reihenfolge beachten: Spätere `<style>`-Blöcke überschreiben frühere bei gleicher Spezifität (darum `#lexGrid` in der Handy-Regel).
 - Quizfrage „Sortieren“ (`sortQ`): drei Tiere vom kleinsten zum größten antippen (Dinos nach Länge, Pokémon nach Größe); höchstens eine pro Quiz, weil gleiche Fragetexte aussortiert werden. Gesprochener Text steht in `q.say`.
@@ -40,3 +40,7 @@
 - Quizfrage „Sand“ (`digQ`/`setupSand`): Bild mit dem Finger freiwischen. Dinos nur mit gespeicherten Bildern.
 - Je 3 richtige Antworten in Folge (🔥) gibt es ein Überraschungs-Ei (`showEgg`, Pokéball in der Pokémon-Welt) mit einem noch fehlenden Tier; der Sticker ist sofort gespeichert.
 - Updates laden auch nicht mitten im Duell neu.
+- Quizfrage „Lupe“ (`zoomQ`): stark vergrößerter Ausschnitt, zoomt nach der Antwort heraus. „Wer ruft da?“ (`cryQ`, nur Pokémon): nur mit Netz und ogg-Unterstützung; bei Fehlern nie den Namen sagen.
+- Der Quiz-Menüknopf springt erst nach einer Antwort weiter, sonst wiederholt er die offene Frage.
+- Memory zu zweit: 👥 in der Memory-Kopfzeile (🦊 und 🐼); ein Paar = Punkt und nochmal dran.
+- Steckbrief und Fenster legen einen History-Eintrag an (`pushOverlay`), damit die Zurück-Taste sie schließt.
