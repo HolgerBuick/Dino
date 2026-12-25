@@ -1,7 +1,7 @@
 # Dino-Entdecker – Hinweise
 
 - Zielgruppe: Kinder, die **nicht lesen können**. Alles Wichtige braucht ein Symbol und einen Lautsprecher-Knopf (`spBtn(text)` bzw. `<span data-spk="...">`); Fragen und Rückmeldungen werden automatisch vorgelesen.
-- Bereiche (Menü, immer oben): 🏠 Start (Startseite mit Teilen/Installieren/Bilder speichern, nur in diesem Tab sichtbar), Lexikon, Quiz (einziger Weg ins Album; fehlende Dinos kommen öfter dran), Memory (alle goldenen = gepuzzelten Dinos, höchstens 12 Paare = 4x6 Karten, Karten passen auf den Bildschirm), Album. Puzzle hat KEINEN Menüpunkt: nur über 🧩 am Sticker im Album erreichbar; immer 9 Teile (3x3), Vorlage so groß wie das Puzzle, kein Vorlesen/Lautsprecher/Zurück-Knopf im Puzzle; geschafft = goldener Rahmen + 🏅 (localStorage `dino-gold`).
+- Bereiche (Menü, immer oben): 🏠 Start (Startseite mit Teilen/Installieren/Bilder speichern, nur in diesem Tab sichtbar), Lexikon, Quiz (einziger Weg ins Album; fehlende Dinos kommen öfter dran), Duell (siehe unten), Memory (alle goldenen = gepuzzelten Dinos, höchstens 12 Paare = 4x6 Karten, Karten passen auf den Bildschirm), Album. Puzzle hat KEINEN Menüpunkt: nur über 🧩 am Sticker im Album erreichbar; immer 9 Teile (3x3), Vorlage so groß wie das Puzzle, kein Vorlesen/Lautsprecher/Zurück-Knopf im Puzzle; geschafft = goldener Rahmen + 🏅 (localStorage `dino-gold`).
 - **Bei jeder Änderung**: die Zeile `const APP_VERSION='…'` in `index.html` und `V` in `sw.js` erhöhen. Nur diese Zeile ändern – die Update-Prüfung enthält ebenfalls den Text `APP_VERSION='` in einem regulären Ausdruck, der nicht verändert werden darf. Die App prüft beim Öffnen, beim Zurückkehren und alle 15 Minuten auf Updates und lädt dann neu (mitten im Quiz erst am Ende).
 - Live über GitHub Pages von `main`: https://holgerbuick.github.io/Dino/ (großes D!)
 
@@ -29,3 +29,10 @@
 - Erste Schritte: Startkachel pulsiert (`.hint`) beim nächsten Schritt (Quiz → Album); im Album pulsiert das erste 🧩, solange nichts gepuzzelt ist. Album zeigt Gesammeltes zuerst (gold, dann normal), auf dem Handy drei Sticker pro Reihe.
 - Alle Dino-Bilder (und Pokémon aus dem Album) werden 4 s nach dem Start im Hintergrund gespeichert. Die Dino-Frage „Wer war länger?“ kommt nur mit gespeicherten Bildern.
 - 42 Dinos/Urzeit-Tiere (Dez. 2026: Baryonyx, Ouranosaurus, Kentrosaurus, Amargasaurus, Utahraptor, Deinonychus, Corythosaurus, Psittacosaurus, Mamenchisaurus, Plesiosaurus, Ichthyosaurus dazu). Beim Anhängen an `DINOS` auf das Komma am Ende der vorherigen Zeile achten; vor dem Hochladen die Script-Syntax prüfen (Skript aus index.html ziehen, `node --check`).
+
+## Duell, Sand-Rätsel, Glückssträhne
+- ⚔️ Duell: Karten aus dem Album (mindestens 3) gegen einen Gegner, 5 Runden; das Kind wählt 📏, ⚖️ oder 🕰️ (Alter nur bei Dinos). Goldene Karten gewinnen bei Gleichstand. Jeder Sieg = nächster Gegner (🐣🦊🐯🐲👑, zieht öfter neu und nimmt die stärkere Karte). Siege in `dino-duel`/`poke-duel`, mit in der Sicherung. Das Duell vergibt keine Sticker.
+- Das Gewicht für das Duell wird aus dem Text `wt` gelesen (größte Zahl; „Tonne“ = x1000) – neue Dinos brauchen dort Kilogramm oder Tonnen.
+- Quizfrage „Sand“ (`digQ`/`setupSand`): Bild mit dem Finger freiwischen. Dinos nur mit gespeicherten Bildern.
+- Je 3 richtige Antworten in Folge (🔥) gibt es ein Überraschungs-Ei (`showEgg`, Pokéball in der Pokémon-Welt) mit einem noch fehlenden Tier; der Sticker ist sofort gespeichert.
+- Updates laden auch nicht mitten im Duell neu.
